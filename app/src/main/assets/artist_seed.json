@@ -1,0 +1,817 @@
+[
+ {
+  "artistKey": "sidhu moose wala",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "shubh",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "karan aujla",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "ap dhillon",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "bohemia",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "prem dhillon",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "gurinder gill",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "deep jandu",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "cheema y",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "varinder brar",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "prabh deep",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "chani nattan",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "amrit maan",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "nseeb",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "yo yo honey singh",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "diljit dosanjh",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "ammy virk",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "jass manak",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "gurdas maan",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "babbu maan",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "satinder sartaaj",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "b praak",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "jassie gill",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "garry sandhu",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "ranjit bawa",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "nimrat khaira",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "arjan dhillon",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "harrdy sandhu",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "maninder buttar",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "kaka",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "sharn",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "tegi pannu",
+  "language": "PUNJABI",
+  "isRap": true
+ },
+ {
+  "artistKey": "sunanda sharma",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "mankirt aulakh",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "jordan sandhu",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "kulwinder billa",
+  "language": "PUNJABI",
+  "isRap": false
+ },
+ {
+  "artistKey": "sapna choudhary",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "masoom sharma",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "khasa aala chahar",
+  "language": "HARYANVI",
+  "isRap": true
+ },
+ {
+  "artistKey": "gulzaar chhaniwala",
+  "language": "HARYANVI",
+  "isRap": true
+ },
+ {
+  "artistKey": "raju punjabi",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "ajay hooda",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "renuka panwar",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "amit saini rohtakiya",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "mohit sharma",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "diler kharkiya",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "vijay varma",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "binder danoda",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "surender romio",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "naveen punia",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "aman jaji",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "pardeep boora",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "anjali raghav",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "sandeep surila",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "harjeet deewana",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "pooja hooda",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "ashu twinkle",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "raj mawar",
+  "language": "HARYANVI",
+  "isRap": false
+ },
+ {
+  "artistKey": "arijit singh",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "shreya ghoshal",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "sonu nigam",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "lata mangeshkar",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "kishore kumar",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "mohammed rafi",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "a.r. rahman",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "pritam",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "atif aslam",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "armaan malik",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "jubin nautiyal",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "darshan raval",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "neha kakkar",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "sunidhi chauhan",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "udit narayan",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "alka yagnik",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "kumar sanu",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "shaan",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "kk",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "mohit chauhan",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "papon",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "amit trivedi",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "vishal-shekhar",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "shankar-ehsaan-loy",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "anuv jain",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "ritviz",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "nucleya",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "vishal mishra",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "sachet tandon",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "shilpa rao",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "ankit tiwari",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "sachin-jigar",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "tanishk bagchi",
+  "language": "HINDI",
+  "isRap": false
+ },
+ {
+  "artistKey": "divine",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "naezy",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "raftaar",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "emiway bantai",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "krsna",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "seedhe maut",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "mc stan",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "badshah",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "ikka",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "dino james",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "fotty seven",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "karma",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "dee mc",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "talha anjum",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "young stunners",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "talhah yunus",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "bella",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "panther",
+  "language": "HINDI",
+  "isRap": true
+ },
+ {
+  "artistKey": "taylor swift",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "the weeknd",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "ed sheeran",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "billie eilish",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "arctic monkeys",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "coldplay",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "imagine dragons",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "linkin park",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "bruno mars",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "rihanna",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "adele",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "dua lipa",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "harry styles",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "doja cat",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "sza",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "frank ocean",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "lana del rey",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "prateek kuhad",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "one direction",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "maroon 5",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "charlie puth",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "shawn mendes",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "sia",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "alan walker",
+  "language": "ENGLISH",
+  "isRap": false
+ },
+ {
+  "artistKey": "drake",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "kendrick lamar",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "eminem",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "travis scott",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "post malone",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "juice wrld",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "xxxtentacion",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "j. cole",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "kanye west",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "nas",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "jay-z",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "2pac",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "the notorious b.i.g.",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "21 savage",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "lil wayne",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "nicki minaj",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "cardi b",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "tyler, the creator",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "a$ap rocky",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "playboi carti",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "lil baby",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "future",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "metro boomin",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "central cee",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "dave",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "stormzy",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "brodha v",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "lil uzi vert",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "kodak black",
+  "language": "ENGLISH",
+  "isRap": true
+ },
+ {
+  "artistKey": "dababy",
+  "language": "ENGLISH",
+  "isRap": true
+ }
+]
