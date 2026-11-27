@@ -87,7 +87,7 @@ object AutoPlaylists {
     suspend fun build(): Map<Bucket, List<Row>> = withContext(Dispatchers.IO) {
         val merged = LinkedHashMap<String, TrackEntry>()
         for (bucket in ListeningStats.exportAll()) {
-            for (entry in bucket.tracks.values) {
+            for (entry in bucket.tracks) {
                 val existing = merged[entry.id]
                 if (existing == null) merged[entry.id] = entry.copy() else existing.absorb(entry)
             }
