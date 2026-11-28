@@ -4,7 +4,22 @@ import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.TrackEntry
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -35,6 +50,48 @@ import kotlinx.coroutines.withContext
  * buckets would mean picking one, and there is no right pick.
  */
 object AutoPlaylists {
+
+    // ---- live shelves -----------------------------------------------------
+    //
+    // The first version rebuilt only when Home reloaded or a new artist was
+    // tagged. A seeded artist is already tagged, so playing one changed
+    // nothing, and the playlists sat empty until the app was killed. Now the
+    // shelves rebuild themselves after every counted play, every tag change,
+    // and once at start — and Home just collects them.
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val plays = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    private val _shelves = MutableStateFlow<List<HomeShelf>>(emptyList())
+
+    /** The playlists as Home shelves, always current. */
+    val shelves: StateFlow<List<HomeShelf>> = _shelves.asStateFlow()
+
+    @Volatile private var started = false
+
+    @OptIn(FlowPreview::class)
+    fun start() {
+        if (started) return
+        started = true
+        merge(
+            plays,
+            ArtistTagStore.tags.drop(1).map { },
+        )
+            .onStart { emit(Unit) }
+            .debounce(1_500)
+            .onEach { refreshNow() }
+            .launchIn(scope)
+    }
+
+    /** Called by the recorder the moment a track counts as a play. */
+    fun onPlayCounted() {
+        plays.tryEmit(Unit)
+    }
+
+    suspend fun refreshNow() {
+        // Give the stats writer a beat to take the sample that just counted.
+        delay(300)
+        _shelves.value = homeShelves()
+    }
 
     /** One automatic playlist. */
     enum class Bucket(val language: Language?) {

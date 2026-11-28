@@ -458,7 +458,7 @@ object AppSettings {
      * listening record counts as a play — into Downloads, automatically.
      * Honours the Wi-Fi-only rule inside [com.music.bitchord.download.Downloads.enqueue].
      */
-    val autoDownload = MutableStateFlow(false)
+    val autoDownload = MutableStateFlow(true)
 
     /**
      * Convx's folding nav bar and inline search, default on wherever liquid
@@ -993,7 +993,7 @@ object AppSettings {
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
-        autoDownload.value = prefs.getBoolean(KEY_AUTO_DOWNLOAD, false)
+        autoDownload.value = prefs.getBoolean(KEY_AUTO_DOWNLOAD, true)
         foldingNavBar.value = prefs.getBoolean(KEY_FOLDING_NAV_BAR, true)
         liquidGlassIntensity.value = prefs.getFloat(KEY_LIQUID_GLASS_INTENSITY, 1f)
             .coerceIn(MIN_LIQUID_GLASS_INTENSITY, MAX_LIQUID_GLASS_INTENSITY)

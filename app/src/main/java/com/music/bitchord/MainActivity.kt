@@ -349,6 +349,14 @@ internal fun shouldSkipAfterDislike(
 
 
 class MainActivity : AppCompatActivity() {
+    override fun onResume() {
+        super.onResume()
+        // Songs played on mobile data wait for a connection that allows saving;
+        // coming back to the app is a good moment to check.
+        com.music.bitchord.download.AutoDownload.retryWaiting()
+        com.music.bitchord.data.autosort.AutoPlaylists.onPlayCounted()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -844,11 +852,7 @@ private fun BitChordApp(
     val offlinePicksTitle = stringResource(R.string.shelf_quick_picks)
     // The automatic language playlists, rebuilt whenever an artist is tagged
     // or corrected so a fix shows up on Home straight away.
-    val autoTags by com.music.bitchord.data.autosort.ArtistTagStore.tags.collectAsStateWithLifecycle()
-    var autoShelves by remember { mutableStateOf<List<HomeShelf>>(emptyList()) }
-    LaunchedEffect(autoTags, homeState) {
-        autoShelves = com.music.bitchord.data.autosort.AutoPlaylists.homeShelves()
-    }
+    val autoShelves by com.music.bitchord.data.autosort.AutoPlaylists.shelves.collectAsStateWithLifecycle()
     val homeWithFlow by remember(homeState, flowStatus, flowArt, offlineActive, offlinePicksTitle, autoShelves) {
         derivedStateOf {
             val base = (homeState as? UiState.Success)?.data
@@ -870,7 +874,13 @@ private fun BitChordApp(
                 base.any { it.title == flowShelf.title } -> emptyList()
                 else -> listOf(flowShelf)
             }
-            val online = if (base == null) homeState else UiState.Success(flowShelves + autoShelves + base)
+            val online = when {
+                base != null -> UiState.Success(flowShelves + autoShelves + base)
+                // Your own playlists don't need the network: if the feed failed,
+                // still show them rather than an error page.
+                homeState is UiState.Error && autoShelves.isNotEmpty() -> UiState.Success(autoShelves)
+                else -> homeState
+            }
             if (!offlineActive) return@derivedStateOf online
             val picks = Downloads.snapshotSongs()
                 .sortedByDescending { it.localDateAddedSeconds ?: 0L }

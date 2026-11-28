@@ -588,7 +588,13 @@ fun SettingsScreen(
                     title = autoDownloadTitle,
                     checked = autoDownload,
                     onCheckedChange = AppSettings::setAutoDownload,
-                    subtitle = "Songs you listen to past halfway are saved".takeIf { autoDownload },
+                    subtitle = if (!autoDownload) {
+                        null
+                    } else if (wifiOnlyDownloads) {
+                        "Songs you play past halfway are saved — on Wi-Fi"
+                    } else {
+                        "Songs you play past halfway are saved"
+                    },
                 )
             }
             val exportHistoryTitle = "Export listening history"

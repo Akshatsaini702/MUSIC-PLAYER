@@ -93,6 +93,7 @@ object ListeningRecorder {
             )
             com.music.bitchord.data.history.PlayLog.append(song, playedThisTrack)
             com.music.bitchord.download.AutoDownload.onCounted(song)
+            com.music.bitchord.data.autosort.AutoPlaylists.onPlayCounted()
         }
 
         if (++samplesSinceFlush >= FLUSH_EVERY) {
