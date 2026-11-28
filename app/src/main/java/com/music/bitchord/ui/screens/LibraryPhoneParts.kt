@@ -3,6 +3,7 @@ package com.music.bitchord.ui.screens
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
@@ -53,7 +54,20 @@ fun libraryLinks(): List<LibraryLink> {
         ),
         icon = icon,
     )
-    return listOfNotNull(
+    // The automatic language playlists, one row each, right under Replay —
+    // always all six, so they're there to find before they've filled.
+    val autoCounts by com.music.bitchord.data.autosort.AutoPlaylists.counts.collectAsStateWithLifecycle()
+    val autoLinks = com.music.bitchord.data.autosort.AutoPlaylists.Bucket.displayOrder.map { bucket ->
+        val n = autoCounts[bucket] ?: 0
+        val name = with(com.music.bitchord.data.autosort.AutoPlaylists) { bucket.shelfTitle() }
+        link(
+            Icons.AutoMirrored.Rounded.QueueMusic,
+            "$name · $n",
+            "$n songs",
+            com.music.bitchord.data.autosort.AutoPlaylists.browseIdOf(bucket),
+        )
+    }
+    return autoLinks + listOfNotNull(
         link(
             Icons.Rounded.Download,
             stringResource(R.string.downloads),

@@ -2539,7 +2539,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (it.browseId == browseId && it.songs is UiState.Loading) it.copy(songs = UiState.Success(onDevice)) else it
                 }
             }
+            val autoBucket = com.music.bitchord.data.autosort.AutoPlaylists.bucketOf(browseId)
             val state = when {
+                autoBucket != null -> {
+                    val songs = com.music.bitchord.data.autosort.AutoPlaylists.songsFor(autoBucket)
+                    name = with(com.music.bitchord.data.autosort.AutoPlaylists) { autoBucket.shelfTitle() }
+                    credit = "${songs.size} songs · sorted from what you play"
+                    artwork = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                    if (songs.isEmpty()) {
+                        UiState.Error("Nothing here yet — songs you play past halfway land here")
+                    } else {
+                        UiState.Success(songs)
+                    }
+                }
                 localPlaylist != null -> {
                     name = localPlaylist.title
                     credit = getApplication<Application>().getString(R.string.local_playlist_subtitle, localPlaylist.songs.size)

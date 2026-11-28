@@ -1,6 +1,8 @@
 package com.music.bitchord.data.autosort
 
 import com.music.bitchord.data.model.HomeShelf
+import com.music.bitchord.data.model.Song
+import com.music.bitchord.download.Downloads
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.TrackEntry
@@ -87,10 +89,51 @@ object AutoPlaylists {
         plays.tryEmit(Unit)
     }
 
+    private val _counts = MutableStateFlow<Map<Bucket, Int>>(emptyMap())
+
+    /** How many songs each playlist holds right now — what Library's rows show. */
+    val counts: StateFlow<Map<Bucket, Int>> = _counts.asStateFlow()
+
     suspend fun refreshNow() {
         // Give the stats writer a beat to take the sample that just counted.
         delay(300)
-        _shelves.value = homeShelves()
+        val built = runCatching { build() }.getOrDefault(emptyMap())
+        _counts.value = built.mapValues { it.value.size }
+        _shelves.value = shelvesFrom(built)
+    }
+
+    // ---- Library ----------------------------------------------------------
+
+    /**
+     * The id a playlist opens under. The `local:` prefix is what keeps the
+     * detail page from looking it up online or among downloaded releases.
+     */
+    const val BROWSE_PREFIX = "local:auto:"
+
+    fun browseIdOf(bucket: Bucket): String = BROWSE_PREFIX + bucket.name
+
+    fun bucketOf(browseId: String): Bucket? =
+        browseId.takeIf { it.startsWith(BROWSE_PREFIX) }
+            ?.removePrefix(BROWSE_PREFIX)
+            ?.let { name -> Bucket.entries.firstOrNull { it.name == name } }
+
+    /**
+     * A playlist's songs, ready to play, most recently played first. A song
+     * that is downloaded comes back as its downloaded copy, so the playlist
+     * plays offline wherever it can.
+     */
+    suspend fun songsFor(bucket: Bucket): List<Song> {
+        val rows = runCatching { build() }.getOrDefault(emptyMap())[bucket].orEmpty()
+        val local = runCatching { Downloads.snapshotSongs().associateBy { it.videoId } }
+            .getOrDefault(emptyMap())
+        return rows.map { row ->
+            local[row.videoId] ?: Song(
+                videoId = row.videoId,
+                title = row.title,
+                artist = row.artist,
+                thumbnailUrl = row.artworkUrl,
+            )
+        }
     }
 
     /** One automatic playlist. */
@@ -197,8 +240,10 @@ object AutoPlaylists {
      * ("Song • artist"), so a tap plays it through the same path every other
      * song card on the page takes — no new screen, no new player code.
      */
-    suspend fun homeShelves(perShelf: Int = 30): List<HomeShelf> {
-        val built = runCatching { build() }.getOrDefault(emptyMap())
+    suspend fun homeShelves(perShelf: Int = 30): List<HomeShelf> =
+        shelvesFrom(runCatching { build() }.getOrDefault(emptyMap()), perShelf)
+
+    private fun shelvesFrom(built: Map<Bucket, List<Row>>, perShelf: Int = 30): List<HomeShelf> {
         return Bucket.displayOrder.mapNotNull { bucket ->
             val rows = built[bucket].orEmpty()
             if (rows.isEmpty()) return@mapNotNull null
