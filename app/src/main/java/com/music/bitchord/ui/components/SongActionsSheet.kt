@@ -45,7 +45,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.ThreeDRotation
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material.icons.rounded.Share
@@ -486,7 +486,7 @@ fun SongActionsSheet(
         }
         onCycleEightD?.let { cycle ->
             ActionRow(
-                icon = Icons.Rounded.ThreeDRotation,
+                icon = Icons.Rounded.Headphones,
                 label = stringResource(R.string.eight_d_audio),
                 // Three states, so the row says which one it is in rather
                 // than reading as a switch that has lost its position: a pin

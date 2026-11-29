@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
@@ -72,7 +73,6 @@ import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.ThreeDRotation
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewWeek
@@ -838,7 +838,7 @@ fun SettingsScreen(
             val eightDTitle = stringResource(R.string.eight_d_audio)
             row(eightDTitle, "8d", "orbit", "binaural", "rotate", "spatial") {
                 SettingsRow(
-                    icon = Icons.Rounded.ThreeDRotation,
+                    icon = Icons.Rounded.Headphones,
                     title = eightDTitle,
                     subtitle = stringResource(R.string.eight_d_audio_subtitle),
                     trailing = {
