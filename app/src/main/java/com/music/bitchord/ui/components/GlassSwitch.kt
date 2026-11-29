@@ -28,6 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -78,7 +85,6 @@ fun GlassSwitch(
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
 ) {
     val haptics = rememberHaptics()
-    val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val accent = MaterialTheme.colorScheme.primary
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -163,28 +169,65 @@ fun GlassSwitch(
                     scaleY = (1f - stretch * 0.55f) * pressScale
                 }
                 .size(ThumbSize)
-                .then(
-                    if (useGlass) {
-                        // The real thing: a piece of the nav bar's glass, so it
-                        // refracts the row behind it as the slot refracts the page.
-                        Modifier
-                            .clip(CircleShape)
-                            .liquidGlass(shape = CircleShape)
-                    } else {
-                        // Glass off, by setting or by device. The motion is the
-                        // point and it survives; only the material is flat.
-                        Modifier
-                            .clip(CircleShape)
-                            .background(
-                                if (checked) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                            )
-                            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, CircleShape)
-                    }
-                ),
+                .shadow(elevation = 3.dp, shape = CircleShape, clip = false)
+                .clip(CircleShape)
+                .drawBehind { drawGlassThumb(checked, accent) },
         )
     }
+}
+
+/**
+ * The thumb's glass, drawn rather than sampled.
+ *
+ * It cannot sample: every page is recorded into the app backdrop the real
+ * glass reads from (see `layerBackdrop(appBackdrop)` in MainActivity), and a
+ * surface *inside* that page sampling it asks the layer to draw itself while
+ * it is still being recorded. That is what closed the app the moment Settings
+ * opened. The bars get away with it because they sit outside the recording.
+ *
+ * So the material is painted: a clear body that is brighter at the top, a
+ * specular highlight where light would catch a lens, a faint tint of the
+ * accent through it when on, and a bright rim — what the nav slot looks like,
+ * without reading a single pixel from behind it.
+ */
+private fun DrawScope.drawGlassThumb(checked: Boolean, accent: Color) {
+    val r = size.minDimension / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    // Body.
+    drawCircle(
+        brush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.96f),
+            1f to Color.White.copy(alpha = 0.80f),
+        ),
+        radius = r,
+        center = c,
+    )
+    if (checked) drawCircle(accent.copy(alpha = 0.10f), radius = r, center = c)
+    // Specular highlight, upper left, like light caught on a lens.
+    drawCircle(
+        brush = Brush.radialGradient(
+            0f to Color.White.copy(alpha = 0.9f),
+            1f to Color.White.copy(alpha = 0f),
+            center = Offset(c.x - r * 0.35f, c.y - r * 0.4f),
+            radius = r * 0.7f,
+        ),
+        radius = r,
+        center = c,
+    )
+    // Lower inner shade, which is what gives it thickness.
+    drawCircle(
+        brush = Brush.verticalGradient(
+            0.55f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.10f),
+        ),
+        radius = r,
+        center = c,
+    )
+    // Rim.
+    drawCircle(
+        color = Color.White.copy(alpha = 0.7f),
+        radius = r - 0.5.dp.toPx(),
+        center = c,
+        style = Stroke(width = 1.dp.toPx()),
+    )
 }
