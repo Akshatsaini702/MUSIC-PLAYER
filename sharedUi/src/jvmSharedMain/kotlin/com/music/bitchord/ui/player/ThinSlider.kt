@@ -46,10 +46,19 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.data.settings.MixBlend
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.rememberHaptics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
+
+/**
+ * How many steps the bar is divided into for the drag haptic. Twenty-four is
+ * about one per 7dp on a phone, which reads as texture under the finger rather
+ * than as a countable series of clicks.
+ */
+private const val HAPTIC_NOTCHES = 24
 
 /**
  * Apple Music's scrubber: a hairline capsule with no thumb knob, which
@@ -102,6 +111,7 @@ fun ThinSlider(
     markerColor: Color = Color.White.copy(alpha = 0.5f),
 ) {
     var dragging by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
     val height by animateDpAsState(
         targetValue = if (dragging) activeHeight else idleHeight,
         animationSpec = spring(
@@ -150,7 +160,19 @@ fun ThinSlider(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
-                    onValueChange((down.position.x / size.width).coerceIn(0f, 1f))
+                    val startValue = (down.position.x / size.width).coerceIn(0f, 1f)
+                    onValueChange(startValue)
+                    // The bar thickens under the finger, so the touch gets a
+                    // beat of its own to go with it.
+                    haptics.play(Haptic.Tick)
+                    // Notches are counted off the last one felt rather than
+                    // off the raw value, so a slow drag ticks at even
+                    // intervals and a fast one does not fire thirty times in a
+                    // frame. Ends are latched separately: travelling the last
+                    // notch into 0 or 1 should feel like arriving at a stop,
+                    // and holding against it should then feel like nothing.
+                    var lastNotch = (startValue * HAPTIC_NOTCHES).toInt()
+                    var atEnd = startValue <= 0f || startValue >= 1f
 
                     while (true) {
                         val event = awaitPointerEvent()
@@ -160,12 +182,24 @@ fun ThinSlider(
                             break
                         }
                         if (pointer.positionChanged()) {
-                            onValueChange((pointer.position.x / size.width).coerceIn(0f, 1f))
+                            val value = (pointer.position.x / size.width).coerceIn(0f, 1f)
+                            onValueChange(value)
+                            val ends = value <= 0f || value >= 1f
+                            val notch = (value * HAPTIC_NOTCHES).toInt()
+                            when {
+                                ends && !atEnd -> haptics.play(Haptic.Edge)
+                                !ends && notch != lastNotch -> haptics.play(Haptic.Notch)
+                            }
+                            atEnd = ends
+                            lastNotch = notch
                             pointer.consume()
                         }
                     }
 
                     dragging = false
+                    // The scrub landing: the seek is committed here, and this
+                    // is the beat that says so.
+                    haptics.play(Haptic.Select)
                     onValueChangeFinished?.invoke()
                 }
             },

@@ -28,6 +28,7 @@ import com.music.bitchord.playback.SingMethod
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.music.bitchord.ui.haptics.HapticTuning
 
 
 /**
@@ -116,6 +117,15 @@ enum class ThemeMode(val label: String) {
 
     /** Warm off-white with an amber undertone; the glass reads as paper. */
     IVORY("Ivory"),
+
+    /** Irradiated green on a green-black ground, with a violet counter-accent. */
+    GAMMA("Gamma"),
+
+    /** Crimson over midnight blue, cobalt answering the red. */
+    SCARLET("Scarlet"),
+
+    /** True black with one gold accent; the glass reads as cut metal. */
+    NOCTURNE("Nocturne"),
 }
 
 /**
@@ -331,6 +341,55 @@ object AppSettings {
      * us a stereo stream, so there's no Atmos-style source to render.
      */
     val spatialAudio = MutableStateFlow(false)
+
+    /**
+     * Rotates the stereo image around the listener's head —
+     * [com.music.bitchord.playback.EightDAudioProcessor], the effect sold as
+     * "8D audio". A true binaural pan: each ear gets its own sub-millisecond
+     * delay, its own level and its own head-shadow filtering, so the source
+     * appears to orbit rather than merely swapping sides.
+     *
+     * Headphones only, in the sense that it is meaningless on a speaker: the
+     * cues it fakes are the ones two ears pick up from a sound source moving
+     * around a head.
+     */
+    val eightDAudio = MutableStateFlow(false)
+
+    /** Seconds for one full orbit. Lower is faster; see [EightDSpeed]. */
+    val eightDPeriodSeconds = MutableStateFlow(12f)
+
+    /**
+     * How far out the orbit swings, 0..1. At 1 the source passes fully to each
+     * side; lower values keep it nearer the front, which is easier to listen
+     * to for a whole album.
+     */
+    val eightDDepth = MutableStateFlow(0.8f)
+
+    /**
+     * Songs the listener has pinned 8D on or off for by name, overriding
+     * [eightDAudio] whenever one of them is playing.
+     *
+     * Stored as ids so a song keeps its setting across a restart. Two sets
+     * rather than a map because that is what the prefs store can hold directly,
+     * and a song can only be in one of them.
+     */
+    val eightDOnSongs = MutableStateFlow<Set<String>>(emptySet())
+    val eightDOffSongs = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Whether the app plays haptics of its own at all. Android's system-wide
+     * touch-feedback switch still wins over this — see
+     * [com.music.bitchord.ui.haptics.Haptics] — so turning this on cannot
+     * force a buzz on a phone whose owner has silenced them everywhere.
+     */
+    val hapticFeedback = MutableStateFlow(true)
+
+    /**
+     * How hard those haptics strike, as a multiplier on each pattern's
+     * designed amplitude. The patterns keep their shape at either end, so a
+     * skip still reads as a triplet whether it is faint or firm.
+     */
+    val hapticStrength = MutableStateFlow(1f)
 
     /**
      * Apple Music Sing equivalent: how much of the center-mixed lead vocal to
@@ -952,6 +1011,22 @@ object AppSettings {
         loudnessOffOnSpeaker.value = prefs.getBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, true)
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
+        eightDAudio.value = prefs.getBoolean(KEY_EIGHT_D_AUDIO, false)
+        eightDPeriodSeconds.value = prefs.getFloat(KEY_EIGHT_D_PERIOD, 12f)
+            .coerceIn(EIGHT_D_PERIOD_MIN, EIGHT_D_PERIOD_MAX)
+        eightDDepth.value = prefs.getFloat(KEY_EIGHT_D_DEPTH, 0.8f).coerceIn(0f, 1f)
+        eightDOnSongs.value = prefs.getStringSet(KEY_EIGHT_D_ON_SONGS, emptySet())
+            ?.toSet() ?: emptySet()
+        eightDOffSongs.value = prefs.getStringSet(KEY_EIGHT_D_OFF_SONGS, emptySet())
+            ?.toSet() ?: emptySet()
+        hapticFeedback.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
+        hapticStrength.value = prefs.getFloat(KEY_HAPTIC_STRENGTH, 1f)
+            .coerceIn(HapticTuning.MIN, HapticTuning.MAX)
+        // The motor reads these two off HapticTuning rather than from here —
+        // sharedUi sits below this module and cannot see it — so the mirror has
+        // to be primed as soon as the stored values are known.
+        HapticTuning.enabled = hapticFeedback.value
+        HapticTuning.strength = hapticStrength.value
         singLevel.value = prefs.getFloat(KEY_SING_LEVEL, 0f).coerceIn(0f, 1f)
         singMethod.value = SingMethod.fromName(prefs.getString(KEY_SING_METHOD, null))
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
@@ -1313,6 +1388,67 @@ object AppSettings {
     fun setSpatialAudio(value: Boolean) {
         spatialAudio.value = value
         prefs.edit().putBoolean(KEY_SPATIAL_AUDIO, value).apply()
+    }
+
+    fun setEightDAudio(value: Boolean) {
+        eightDAudio.value = value
+        prefs.edit().putBoolean(KEY_EIGHT_D_AUDIO, value).apply()
+    }
+
+    fun setEightDPeriodSeconds(value: Float) {
+        val coerced = value.coerceIn(EIGHT_D_PERIOD_MIN, EIGHT_D_PERIOD_MAX)
+        eightDPeriodSeconds.value = coerced
+        prefs.edit().putFloat(KEY_EIGHT_D_PERIOD, coerced).apply()
+    }
+
+    fun setEightDDepth(value: Float) {
+        val coerced = value.coerceIn(0f, 1f)
+        eightDDepth.value = coerced
+        prefs.edit().putFloat(KEY_EIGHT_D_DEPTH, coerced).apply()
+    }
+
+    /**
+     * Pins 8D on or off for one song, or clears the pin and lets the global
+     * switch decide again. [EightDForSong] is what reads the result back.
+     */
+    fun setEightDForSong(songId: String, state: Boolean?) {
+        if (songId.isEmpty()) return
+        val on = eightDOnSongs.value.toMutableSet()
+        val off = eightDOffSongs.value.toMutableSet()
+        on.remove(songId)
+        off.remove(songId)
+        when (state) {
+            true -> on.add(songId)
+            false -> off.add(songId)
+            null -> Unit
+        }
+        eightDOnSongs.value = on
+        eightDOffSongs.value = off
+        prefs.edit()
+            .putStringSet(KEY_EIGHT_D_ON_SONGS, on)
+            .putStringSet(KEY_EIGHT_D_OFF_SONGS, off)
+            .apply()
+    }
+
+    /** The song's own pin, or null where it has none. */
+    fun eightDForSong(songId: String): Boolean? = when {
+        songId.isEmpty() -> null
+        eightDOnSongs.value.contains(songId) -> true
+        eightDOffSongs.value.contains(songId) -> false
+        else -> null
+    }
+
+    fun setHapticFeedback(value: Boolean) {
+        hapticFeedback.value = value
+        HapticTuning.enabled = value
+        prefs.edit().putBoolean(KEY_HAPTIC_FEEDBACK, value).apply()
+    }
+
+    fun setHapticStrength(value: Float) {
+        val coerced = value.coerceIn(HapticTuning.MIN, HapticTuning.MAX)
+        hapticStrength.value = coerced
+        HapticTuning.strength = coerced
+        prefs.edit().putFloat(KEY_HAPTIC_STRENGTH, coerced).apply()
     }
 
     fun setSingLevel(value: Float) {
@@ -2221,6 +2357,17 @@ object AppSettings {
     private const val KEY_LOUDNESS_OFF_ON_SPEAKER = "loudness_off_on_speaker"
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
+    /** One orbit in 4s is a hard swirl; 30s is a slow drift you stop noticing. */
+    const val EIGHT_D_PERIOD_MIN = 4f
+    const val EIGHT_D_PERIOD_MAX = 30f
+
+    private const val KEY_EIGHT_D_AUDIO = "eight_d_audio"
+    private const val KEY_EIGHT_D_PERIOD = "eight_d_period_seconds"
+    private const val KEY_EIGHT_D_DEPTH = "eight_d_depth"
+    private const val KEY_EIGHT_D_ON_SONGS = "eight_d_on_songs"
+    private const val KEY_EIGHT_D_OFF_SONGS = "eight_d_off_songs"
+    private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
+    private const val KEY_HAPTIC_STRENGTH = "haptic_strength"
     /** Sticky: read back at every launch, written only by [setOfflineMode]. */
     private const val KEY_OFFLINE_MODE = "offline_mode"
     /** Stored by name so an unknown value falls back rather than crashing. */

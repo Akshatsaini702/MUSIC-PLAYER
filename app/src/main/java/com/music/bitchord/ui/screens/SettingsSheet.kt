@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +71,10 @@ import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ThreeDRotation
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -89,8 +93,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import com.music.bitchord.ui.components.GlassSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -154,6 +158,9 @@ import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.AppUi
 import com.music.bitchord.data.settings.ThemeMode
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.HapticTuning
+import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.data.stats.Backup
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.ui.player.fullBleedArtworkAvailable
@@ -205,6 +212,11 @@ fun SettingsScreen(
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val eightDAudio by AppSettings.eightDAudio.collectAsStateWithLifecycle()
+    val eightDPeriod by AppSettings.eightDPeriodSeconds.collectAsStateWithLifecycle()
+    val eightDDepth by AppSettings.eightDDepth.collectAsStateWithLifecycle()
+    val hapticFeedback by AppSettings.hapticFeedback.collectAsStateWithLifecycle()
+    val hapticStrength by AppSettings.hapticStrength.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -473,7 +485,7 @@ fun SettingsScreen(
                         else -> null
                     },
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = offlineOn,
                             onCheckedChange = AppSettings::setOfflineMode,
                             colors = SwitchDefaults.colors(
@@ -528,7 +540,7 @@ fun SettingsScreen(
                     ),
                     enabled = dolbyAtmosSupported,
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = dolbyAtmos && dolbyAtmosSupported,
                             onCheckedChange = AppSettings::setDolbyAtmos,
                             enabled = dolbyAtmosSupported,
@@ -620,7 +632,7 @@ fun SettingsScreen(
                     title = preferMusicOnlyTitle,
                     subtitle = stringResource(R.string.prefer_music_only_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = preferMusicOnly,
                             onCheckedChange = AppSettings::setPreferMusicOnly,
                             colors = SwitchDefaults.colors(
@@ -670,7 +682,7 @@ fun SettingsScreen(
                     title = loudnessTitle,
                     subtitle = stringResource(R.string.loudness_normalization_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = loudnessNormalization,
                             onCheckedChange = AppSettings::setLoudnessNormalization,
                             colors = SwitchDefaults.colors(
@@ -719,7 +731,7 @@ fun SettingsScreen(
                         stringResource(R.string.automix_disabled_subtitle)
                     },
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = smartFade,
                             onCheckedChange = AppSettings::setSmartFadeEnabled,
                             colors = SwitchDefaults.colors(
@@ -780,7 +792,7 @@ fun SettingsScreen(
                         stringResource(R.string.skip_silence_subtitle)
                     },
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = skipSilence,
                             onCheckedChange = AppSettings::setSkipSilence,
                             colors = SwitchDefaults.colors(
@@ -811,7 +823,7 @@ fun SettingsScreen(
                         stringResource(R.string.spatial_audio_subtitle)
                     },
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = spatialAudio,
                             onCheckedChange = AppSettings::setSpatialAudio,
                             colors = SwitchDefaults.colors(
@@ -822,6 +834,59 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
                 )
+            }
+            val eightDTitle = stringResource(R.string.eight_d_audio)
+            row(eightDTitle, "8d", "orbit", "binaural", "rotate", "spatial") {
+                SettingsRow(
+                    icon = Icons.Rounded.ThreeDRotation,
+                    title = eightDTitle,
+                    subtitle = stringResource(R.string.eight_d_audio_subtitle),
+                    trailing = {
+                        GlassSwitch(
+                            checked = eightDAudio,
+                            onCheckedChange = AppSettings::setEightDAudio,
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    },
+                    onClick = { AppSettings.setEightDAudio(!eightDAudio) },
+                )
+            }
+            // The two knobs only while the effect is on: neither means
+            // anything with nothing orbiting.
+            if (eightDAudio) {
+                val eightDSpeedTitle = stringResource(R.string.eight_d_speed)
+                row(eightDSpeedTitle, "8d", "speed", "orbit") {
+                    SliderRow(
+                        icon = Icons.Rounded.Refresh,
+                        title = eightDSpeedTitle,
+                        value = stringResource(
+                            R.string.eight_d_speed_value,
+                            "${eightDPeriod.roundToInt()}s",
+                        ),
+                        sliderValue = eightDPeriod,
+                        onSliderValue = { AppSettings.setEightDPeriodSeconds(it) },
+                        valueRange = AppSettings.EIGHT_D_PERIOD_MIN..AppSettings.EIGHT_D_PERIOD_MAX,
+                        steps = 12,
+                    )
+                }
+                val eightDDepthTitle = stringResource(R.string.eight_d_depth)
+                row(eightDDepthTitle, "8d", "width", "depth", "orbit") {
+                    SliderRow(
+                        icon = Icons.Rounded.Tune,
+                        title = eightDDepthTitle,
+                        value = stringResource(
+                            R.string.eight_d_depth_value,
+                            (eightDDepth * 100).roundToInt(),
+                        ),
+                        sliderValue = eightDDepth,
+                        onSliderValue = { AppSettings.setEightDDepth(it) },
+                        valueRange = 0f..1f,
+                        steps = 9,
+                    )
+                }
             }
             // The system panel is not listed here as well. A device with a
             // Dolby or Dirac panel has something BitChord cannot reproduce and
@@ -842,10 +907,9 @@ fun SettingsScreen(
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
-                SegmentedControl(
-                    options = ThemeMode.entries.map { it.localizedLabel() },
-                    selectedIndex = ThemeMode.entries.indexOf(theme),
-                    onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
+                ThemePicker(
+                    selected = theme,
+                    onSelect = { AppSettings.setThemeMode(it) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
@@ -870,7 +934,7 @@ fun SettingsScreen(
                     title = reduceAnimationTitle,
                     subtitle = stringResource(R.string.reduce_animation_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = reduceAnimation,
                             onCheckedChange = AppSettings::setReduceAnimation,
                             colors = SwitchDefaults.colors(
@@ -889,7 +953,7 @@ fun SettingsScreen(
                     title = reduceDynamicBlurTitle,
                     subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = reduceDynamicBlur,
                             onCheckedChange = AppSettings::setReduceDynamicBlur,
                             colors = SwitchDefaults.colors(
@@ -915,7 +979,7 @@ fun SettingsScreen(
                     ),
                     enabled = liquidGlassSupported,
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = liquidGlass,
                             onCheckedChange = AppSettings::setLiquidGlass,
                             enabled = liquidGlassSupported,
@@ -955,7 +1019,7 @@ fun SettingsScreen(
                         title = foldingNavTitle,
                         subtitle = stringResource(R.string.folding_nav_bar_subtitle),
                         trailing = {
-                            Switch(
+                            GlassSwitch(
                                 checked = foldingNavBar,
                                 onCheckedChange = AppSettings::setFoldingNavBar,
                                 colors = SwitchDefaults.colors(
@@ -965,6 +1029,49 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { AppSettings.setFoldingNavBar(!foldingNavBar) },
+                    )
+                }
+            }
+            val hapticsTitle = stringResource(R.string.haptics)
+            row(hapticsTitle, "haptic", "vibration", "vibrate", "feedback", "touch") {
+                SettingsRow(
+                    icon = Icons.Rounded.Vibration,
+                    title = hapticsTitle,
+                    subtitle = stringResource(R.string.haptics_subtitle),
+                    trailing = {
+                        GlassSwitch(
+                            checked = hapticFeedback,
+                            onCheckedChange = AppSettings::setHapticFeedback,
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    },
+                    onClick = { AppSettings.setHapticFeedback(!hapticFeedback) },
+                )
+            }
+            if (hapticFeedback) {
+                val hapticStrengthTitle = stringResource(R.string.haptics_strength)
+                row(hapticStrengthTitle, "haptic", "strength", "vibration") {
+                    // Each release plays the pattern it just set, so the
+                    // slider is judged by feel rather than by its number.
+                    val strengthHaptics = rememberHaptics()
+                    SliderRow(
+                        icon = Icons.Rounded.Tune,
+                        title = hapticStrengthTitle,
+                        subtitle = stringResource(R.string.haptics_system_note),
+                        value = stringResource(
+                            R.string.haptics_strength_value,
+                            (hapticStrength * 100).roundToInt(),
+                        ),
+                        sliderValue = hapticStrength,
+                        onSliderValue = {
+                            AppSettings.setHapticStrength(it)
+                            strengthHaptics.play(Haptic.Notch)
+                        },
+                        valueRange = HapticTuning.MIN..HapticTuning.MAX,
+                        steps = 12,
                     )
                 }
             }
@@ -980,7 +1087,7 @@ fun SettingsScreen(
                         title = fullScreenCoverArtTitle,
                         subtitle = stringResource(R.string.full_screen_cover_art_subtitle),
                         trailing = {
-                            Switch(
+                            GlassSwitch(
                                 checked = fullBleedArtwork,
                                 onCheckedChange = AppSettings::setFullBleedArtwork,
                                 colors = SwitchDefaults.colors(
@@ -1000,7 +1107,7 @@ fun SettingsScreen(
                     title = legacyMeshGradientTitle,
                     subtitle = stringResource(R.string.legacy_mesh_gradient_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = legacyMeshGradient,
                             onCheckedChange = AppSettings::setLegacyMeshGradient,
                             colors = SwitchDefaults.colors(
@@ -1022,7 +1129,7 @@ fun SettingsScreen(
                     title = animatedCoverArtTitle,
                     subtitle = stringResource(R.string.animated_cover_art_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = animatedCanvas,
                             onCheckedChange = AppSettings::setAnimatedCanvas,
                             colors = SwitchDefaults.colors(
@@ -1078,7 +1185,7 @@ fun SettingsScreen(
                     title = syncedLyricsTitle,
                     subtitle = stringResource(R.string.synced_lyrics_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = syncedLyrics,
                             onCheckedChange = AppSettings::setSyncedLyrics,
                             colors = SwitchDefaults.colors(
@@ -1101,7 +1208,7 @@ fun SettingsScreen(
                         title = lyricsBlurTitle,
                         subtitle = stringResource(R.string.blur_unfocused_lyrics_subtitle),
                         trailing = {
-                            Switch(
+                            GlassSwitch(
                                 checked = lyricsBlur,
                                 onCheckedChange = AppSettings::setLyricsBlur,
                                 colors = SwitchDefaults.colors(
@@ -1158,7 +1265,7 @@ fun SettingsScreen(
                         stringResource(R.string.high_performance_subtitle)
                     },
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = highPerformanceMode,
                             onCheckedChange = { enabled ->
                                 if (enabled) {
@@ -1234,7 +1341,7 @@ fun SettingsScreen(
                     title = filterNonMusicAudioTitle,
                     subtitle = stringResource(R.string.filter_non_music_audio_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = filterNonMusicAudio,
                             onCheckedChange = AppSettings::setFilterNonMusicAudio,
                             colors = SwitchDefaults.colors(
@@ -1262,7 +1369,7 @@ fun SettingsScreen(
                     title = showCacheFolderTitle,
                     subtitle = stringResource(R.string.show_cache_folder_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = showCacheFolder,
                             onCheckedChange = AppSettings::setShowCacheFolder,
                             colors = SwitchDefaults.colors(
@@ -1341,7 +1448,7 @@ fun SettingsScreen(
                         stringResource(R.string.replay_genres_disabled_subtitle)
                     },
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = replayGenres,
                             onCheckedChange = AppSettings::setReplayGenres,
                             colors = SwitchDefaults.colors(
@@ -1387,7 +1494,7 @@ fun SettingsScreen(
                         stringResource(R.string.swipe_adds_to_queue)
                     },
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = swipeToPlayNext,
                             onCheckedChange = AppSettings::setSwipeToPlayNext,
                             colors = SwitchDefaults.colors(
@@ -1406,7 +1513,7 @@ fun SettingsScreen(
                     title = dontRepeatSongsTitle,
                     subtitle = stringResource(R.string.dont_repeat_songs_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = dontRepeatSuggestions,
                             onCheckedChange = AppSettings::setDontRepeatSuggestions,
                             colors = SwitchDefaults.colors(
@@ -1425,7 +1532,7 @@ fun SettingsScreen(
                     title = stopMusicOnCloseTitle,
                     subtitle = stringResource(R.string.stop_music_on_close_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = stopOnTaskRemoved,
                             onCheckedChange = AppSettings::setStopOnTaskRemoved,
                             colors = SwitchDefaults.colors(
@@ -1444,7 +1551,7 @@ fun SettingsScreen(
                     title = hideVolumeBarTitle,
                     subtitle = stringResource(R.string.hide_volume_bar_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = hideVolumeBar,
                             onCheckedChange = AppSettings::setHideVolumeBar,
                             colors = SwitchDefaults.colors(
@@ -1463,7 +1570,7 @@ fun SettingsScreen(
                     title = hideSongStatusTitle,
                     subtitle = stringResource(R.string.hide_song_status_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = hideSongStatus,
                             onCheckedChange = AppSettings::setHideSongStatus,
                             colors = SwitchDefaults.colors(
@@ -1499,7 +1606,7 @@ fun SettingsScreen(
                     title = smartAlignmentTitle,
                     subtitle = stringResource(R.string.smart_version_alignment_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = smartVersionAlignment,
                             onCheckedChange = AppSettings::setSmartVersionAlignment,
                             colors = SwitchDefaults.colors(
@@ -1518,7 +1625,7 @@ fun SettingsScreen(
                     title = showNerdStatsTitle,
                     subtitle = stringResource(R.string.show_nerd_stats_subtitle),
                     trailing = {
-                        Switch(
+                        GlassSwitch(
                             checked = nerdStats,
                             onCheckedChange = AppSettings::setShowNerdStats,
                             colors = SwitchDefaults.colors(
@@ -1920,7 +2027,8 @@ private fun ThemeMode.localizedLabel(): String = when (this) {
     ThemeMode.SYSTEM -> stringResource(R.string.system)
     ThemeMode.LIGHT -> stringResource(R.string.light)
     ThemeMode.DARK -> stringResource(R.string.dark)
-    ThemeMode.MIDNIGHT, ThemeMode.IVORY -> label
+    ThemeMode.MIDNIGHT, ThemeMode.IVORY, ThemeMode.GAMMA,
+    ThemeMode.SCARLET, ThemeMode.NOCTURNE -> label
 }
 
 @Composable
@@ -2576,7 +2684,7 @@ internal fun SettingsSubRow(
                 )
             }
         }
-        Switch(
+        GlassSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
@@ -2700,6 +2808,104 @@ internal fun DestructiveRow(
             color = MaterialTheme.colorScheme.primary,
         )
     }
+}
+
+/**
+ * The theme list as wrapping pills rather than one segmented row.
+ *
+ * [SegmentedControl] divides its width evenly, which works at three states and
+ * breaks at eight: "Nocturne" in a eighth of a phone's width is two letters and
+ * an ellipsis. These wrap instead, and each pill previews its own palette — the
+ * dot is that theme's accent over that theme's surface, so the list is picked
+ * from by eye rather than by reading.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ThemePicker(
+    selected: ThemeMode,
+    onSelect: (ThemeMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ThemeMode.entries.forEach { mode ->
+            val chosen = mode == selected
+            val preview = mode.previewColors()
+            val border by animateColorAsState(
+                targetValue = if (chosen) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
+                animationSpec = tween(160),
+                label = "themePillBorder",
+            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = if (chosen) 0.9f else 0.45f))
+                    .border(
+                        width = if (chosen) 2.dp else 1.dp,
+                        color = border,
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .clickable {
+                        if (!chosen) {
+                            haptics.play(Haptic.Select)
+                            onSelect(mode)
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                // Two concentric dots: the theme's background with its accent
+                // inside, which is the smallest honest preview of a palette.
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(preview.second)
+                        .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f), RoundedCornerShape(50)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(preview.first),
+                    )
+                }
+                Text(
+                    text = mode.localizedLabel(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (chosen) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Accent over background, for a theme's dot in [ThemePicker]. */
+@Composable
+private fun ThemeMode.previewColors(): Pair<Color, Color> = when (this) {
+    ThemeMode.SYSTEM -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.background
+    ThemeMode.LIGHT -> Color.Black to Color.White
+    ThemeMode.DARK -> Color.White to Color.Black
+    ThemeMode.MIDNIGHT -> Color(0xFFC9B8FF) to Color(0xFF07060F)
+    ThemeMode.IVORY -> Color(0xFFB7791F) to Color(0xFFFBF6EC)
+    ThemeMode.GAMMA -> Color(0xFF7CF03A) to Color(0xFF050B06)
+    ThemeMode.SCARLET -> Color(0xFFFF3B47) to Color(0xFF07080F)
+    ThemeMode.NOCTURNE -> Color(0xFFFFC928) to Color(0xFF000000)
 }
 
 /** Sliding pill selector, for the handful of settings with two or three states. */

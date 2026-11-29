@@ -332,7 +332,9 @@ fun SongRow(
                 val offset = try { swipeStateHolder.value?.requireOffset() ?: 0f } catch (e: Exception) { 0f }
                 // Only queue if the physical drag reached half the box width, ignoring short accidental flings.
                 if (abs(offset) >= boxWidth * 0.45f) {
-                    haptics.play(Haptic.Select)
+                    // A throw that landed, not a button that clicked — see
+                    // [Haptic.Swipe], whose weight is at the front.
+                    haptics.play(Haptic.Swipe)
                     currentOnSwipeToQueue?.invoke()
                 }
             }

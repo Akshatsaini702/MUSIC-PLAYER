@@ -13,6 +13,7 @@ package com.music.bitchord.ui.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -60,19 +61,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.data.model.Song
@@ -149,7 +154,7 @@ fun GlassFoldingNavBar(
         label = "glassFoldingNavSearchKeyboard",
     ) { keyboardActive ->
         if (keyboardActive) {
-            NavBarSearchInputBar(
+            BottomSearchBar(
                 state = search,
                 placeholder = placeholder,
                 modifier = Modifier.fillMaxWidth(),
@@ -414,11 +419,24 @@ private fun SearchBarPlaceholder(
     }
 }
 
+/**
+ * The one search field the phone has, docked to the bottom of the screen.
+ *
+ * Used in three places and nowhere else: the folding bar swaps to it once the
+ * keyboard is up, and the two non-folding bars show it above themselves while
+ * search is open. There is deliberately no top-bar counterpart — search is at
+ * the bottom whatever the bar settings say, within reach of the thumb that
+ * opened it.
+ *
+ * It opens by unfurling: [clothRevealPath] clips the bar from the search
+ * button's circle out to its full width, so it arrives the same way it does on
+ * the folding bar rather than simply fading in.
+ */
 @Composable
-private fun NavBarSearchInputBar(
+fun BottomSearchBar(
     state: NavSearchState,
     placeholder: String,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val contentColor = glassContentColor()
     val focusManager = LocalFocusManager.current
@@ -440,6 +458,24 @@ private fun NavBarSearchInputBar(
         state.focusRequester.requestFocus()
     }
 
+    // The unfurl, run once on arrival. Slightly underdamped, so the cloth
+    // goes taut with a settle rather than stopping dead.
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val reveal = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        reveal.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow))
+    }
+    val cloth = Modifier.drawWithContent {
+        val p = reveal.value.coerceIn(0f, 1f)
+        if (p >= 0.996f) {
+            drawContent()
+        } else {
+            clipPath(clothRevealPath(size, p, fromRight = isLtr)) {
+                this@drawWithContent.drawContent()
+            }
+        }
+    }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -448,6 +484,7 @@ private fun NavBarSearchInputBar(
             .padding(horizontal = 16.dp)
             .padding(top = 6.dp, bottom = if (imeVisible) 0.dp else 2.dp)
             .height(NavBarSearchBarHeight)
+            .then(cloth)
             .clip(NavBarShape)
             .liquidGlass(shape = NavBarShape)
             .padding(start = 11.dp, end = 10.dp),

@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.Haptics
 
 /**
  * The spring every open and close runs on: critically damped, so it never
@@ -89,6 +91,17 @@ class PlayerSheetMotion(
 
     /** The sheet, while it is up. Set by the host. */
     var sheet: SheetState? = null
+
+    /**
+     * The motor, so a pull that commits is felt as well as seen. Set by the
+     * host, which is where a composable can get one; null on any surface that
+     * has not — the motion works the same without it.
+     *
+     * [release] is the only honest place for this: it is the one that knows
+     * whether the pull ended up opening the player or falling back, and a buzz
+     * for an open that did not happen is worse than no buzz at all.
+     */
+    var haptics: Haptics? = null
 
     /** The sheet's window, while it is up — see [attachWindow]. */
     private var window: Window? = null
@@ -293,6 +306,10 @@ class PlayerSheetMotion(
         // A flick decides on its own, either way; otherwise it is where the
         // finger left it.
         val open = if (flick) speed < 0f else held < travel / 2f
+        // Pulled open, the player grows to fill the screen — which is exactly
+        // what [Haptic.Expand] is for. Fallen back, a plain tap: something
+        // happened, but nothing arrived.
+        haptics?.play(if (open) Haptic.Expand else Haptic.Tap)
         if (!open) {
             closing = true
             quietWindow()

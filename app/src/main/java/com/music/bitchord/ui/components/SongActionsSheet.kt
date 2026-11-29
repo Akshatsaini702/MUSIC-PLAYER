@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.ThreeDRotation
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material.icons.rounded.Share
@@ -203,6 +204,19 @@ fun SongActionsSheet(
     spatialAudioOn: Boolean? = null,
     /** Flips spatial audio. Player-only. */
     onToggleSpatialAudio: (() -> Unit)? = null,
+    /**
+     * 8D audio as it applies to *this song*: true or false where the song has
+     * been pinned, null where it follows the global switch. Null together with
+     * [onCycleEightD] hides the row entirely.
+     */
+    eightDForSong: Boolean? = null,
+    /**
+     * Whether the global 8D switch is on, so the row can say what "Auto" is
+     * currently resolving to.
+     */
+    eightDGlobal: Boolean = false,
+    /** Steps this song through pinned-on, pinned-off and following the switch. */
+    onCycleEightD: (() -> Unit)? = null,
     /**
      * Opens Listen Together — the member list when there is a party, the
      * create/join page otherwise. Player-only.
@@ -468,6 +482,24 @@ fun SongActionsSheet(
                 value = stringResource(if (on) R.string.on else R.string.off),
                 accent = palette.accent,
                 onClick = onToggleSpatialAudio,
+            )
+        }
+        onCycleEightD?.let { cycle ->
+            ActionRow(
+                icon = Icons.Rounded.ThreeDRotation,
+                label = stringResource(R.string.eight_d_audio),
+                // Three states, so the row says which one it is in rather
+                // than reading as a switch that has lost its position: a pin
+                // overrides the global switch, and "Auto" follows it.
+                value = when (eightDForSong) {
+                    true -> stringResource(R.string.on)
+                    false -> stringResource(R.string.off)
+                    null -> stringResource(
+                        if (eightDGlobal) R.string.eight_d_auto_on else R.string.eight_d_auto_off,
+                    )
+                },
+                accent = palette.accent,
+                onClick = cycle,
             )
         }
         onOpenListenTogether?.let {

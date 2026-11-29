@@ -2,6 +2,7 @@ package com.music.bitchord.playback.audio
 
 import android.util.Log
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.playback.EightDAudioProcessor
 import com.music.bitchord.playback.EqualizerProcessor
 import com.music.bitchord.playback.LoudnessProcessor
 import com.music.bitchord.playback.SpatialAudioProcessor
@@ -11,8 +12,13 @@ import com.music.bitchord.playback.VocalCutProcessor
 /**
  * Composite DSP chain executing BitChord's custom audio processors in their canonical sequence:
  *
- * AudioBlock(Float32) -> VocalCutProcessor -> SpatialAudioProcessor -> EqualizerProcessor
- *   -> TransitionFilterProcessor -> LoudnessProcessor -> AudioBlock(Float32)
+ * AudioBlock(Float32) -> VocalCutProcessor -> SpatialAudioProcessor
+ *   -> EightDAudioProcessor -> EqualizerProcessor -> TransitionFilterProcessor
+ *   -> LoudnessProcessor -> AudioBlock(Float32)
+ *
+ * The two image stages run next to each other, widening before orbiting: the
+ * widening is a property of the mix and the orbit is a position in a room, so
+ * the orbit should carry the mix it was given rather than the other way round.
  *
  * Sing's vocal cut runs first: it removes the center the other stages would
  * otherwise widen, equalise and level along with everything else.
@@ -28,14 +34,15 @@ import com.music.bitchord.playback.VocalCutProcessor
  * ## Staying out of the way
  *
  * Every stage here self-bypasses when its own setting is off, returning before
- * it reads a single sample rather than multiplying through by unity. With all
- * three idle the block leaves this class byte-identical to how it arrived,
+ * it reads a single sample rather than multiplying through by unity. With every
+ * stage idle the block leaves this class byte-identical to how it arrived,
  * which is what lets [PcmBoundary]'s power-of-two scaling round-trip 16- and
  * 24-bit integers unchanged — see `PrecisionAudioSink.publishOutputExactness`.
  */
 class DspChain(
     val sing: VocalCutProcessor = VocalCutProcessor(),
     val spatial: SpatialAudioProcessor = SpatialAudioProcessor(),
+    val eightD: EightDAudioProcessor = EightDAudioProcessor(),
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
@@ -48,6 +55,7 @@ class DspChain(
         this.currentSampleRate = sampleRate
         sing.configure(sampleRate, channelCount)
         spatial.configure(sampleRate, channelCount)
+        eightD.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
@@ -69,12 +77,14 @@ class DspChain(
                     val frames = block.frameCount
                     val sr = currentSampleRate
                     val spatialOn = spatial.enabled
+                    val eightDOn = eightD.enabled
                     val eqOn = equalizer.isEnabled
                     val transitionOn = transition.isFiltering
                     Log.d(
                         TAG,
                         "process() #$count frames=$frames sr=$sr " +
-                            "sing=${sing.level} spatial=$spatialOn eq=$eqOn transition=$transitionOn",
+                            "sing=${sing.level} spatial=$spatialOn 8d=$eightDOn " +
+                            "eq=$eqOn transition=$transitionOn",
                     )
                 } catch (_: Throwable) {
                 }
@@ -83,6 +93,7 @@ class DspChain(
 
         sing.process(block)
         spatial.process(block)
+        eightD.process(block)
         equalizer.process(block)
         transition.process(block)
         loudness.process(block)
@@ -92,6 +103,7 @@ class DspChain(
     override fun flush() {
         sing.flush()
         spatial.flush()
+        eightD.flush()
         equalizer.flush()
         transition.flush()
         loudness.flush()
@@ -101,6 +113,7 @@ class DspChain(
         processCounter = 0L
         sing.reset()
         spatial.reset()
+        eightD.reset()
         equalizer.reset()
         transition.reset()
         loudness.reset()

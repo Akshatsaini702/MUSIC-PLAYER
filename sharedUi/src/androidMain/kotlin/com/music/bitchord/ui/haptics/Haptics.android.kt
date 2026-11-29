@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 
 /**
  * A handle on the device's motor, obtained with [rememberHaptics].
@@ -99,6 +100,19 @@ private fun rhythmOf(haptic: Haptic): List<Beat> = when (haptic) {
         Beat(Beat.Kind.Tick, 0.45f, 12),
         Beat(Beat.Kind.Click, 0.6f, 12),
     )
+    // A firm landing with a short tail, so a swipe feels thrown rather than
+    // pressed: the weight is at the front and the tick behind it is the release.
+    Haptic.Swipe -> listOf(
+        Beat(Beat.Kind.Click, 0.95f, 0),
+        Beat(Beat.Kind.Tick, 0.25f, 20),
+    )
+    // Deliberately the lightest thing the motor can do: this fires on every
+    // step of a drag, and anything firmer turns a scrub into a rattle.
+    Haptic.Notch -> listOf(Beat(Beat.Kind.LowTick, 0.22f, 0))
+    Haptic.Edge -> listOf(
+        Beat(Beat.Kind.Click, 0.6f, 0),
+        Beat(Beat.Kind.Click, 0.4f, 24),
+    )
 }
 
 // ── The motor ─────────────────────────────────────────────────────────────────
@@ -127,16 +141,30 @@ private class HapticDevice private constructor(
     private val canScaleAmplitude: Boolean,
     private val systemHapticsEnabled: () -> Boolean,
 ) {
-    private val compiled = HashMap<Haptic, VibrationEffect>()
+    /**
+     * Keyed by pattern *and* strength bucket: effects are immutable, so a
+     * change to [HapticTuning.strength] compiles a new set rather than mutating
+     * the old one, and sliding the strength control back and forth reuses what
+     * it has already built instead of recompiling once per frame.
+     */
+    private val compiled = HashMap<Long, VibrationEffect>()
 
     fun play(haptic: Haptic) {
+        // The app's own switch first: it is the cheapest check and the one the
+        // listener set in this app rather than in Settings.
+        if (!HapticTuning.enabled) return
         // The system-wide touch-feedback switch is the user's answer to this
         // whole feature, and going through Vibrator rather than the View means
         // nothing else is checking it for us.
         if (!systemHapticsEnabled()) return
 
+        // Bucketed to a twentieth, which is finer than the motor resolves and
+        // coarse enough that dragging the strength slider compiles a handful of
+        // effects rather than one per frame.
+        val bucket = (HapticTuning.effectiveStrength * 20f).roundToInt().coerceAtLeast(1)
+        val key = haptic.ordinal.toLong() * 1000L + bucket
         val effect = synchronized(compiled) {
-            compiled.getOrPut(haptic) { compile(rhythmOf(haptic)) }
+            compiled.getOrPut(key) { compile(rhythmOf(haptic), bucket / 20f) }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             TouchVibration.send(vibrator, effect)
@@ -146,28 +174,29 @@ private class HapticDevice private constructor(
         }
     }
 
-    private fun compile(beats: List<Beat>): VibrationEffect = when {
+    private fun compile(beats: List<Beat>, strength: Float): VibrationEffect = when {
         // [canCompose] already implies API 30 — see the probe. The version check
         // is repeated because it's the only form lint can follow, and a
         // suppression here would hide a real mistake later.
         canCompose && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
-            Primitives.compose(beats)
-        canScaleAmplitude -> waveform(beats, coarse = false)
-        else -> waveform(beats.outerTwo(), coarse = true)
+            Primitives.compose(beats, strength)
+        canScaleAmplitude -> waveform(beats, coarse = false, strength = strength)
+        else -> waveform(beats.outerTwo(), coarse = true, strength = strength)
     }
 
     /**
      * Timings and amplitudes alternate gap / pulse, so a beat contributes two
      * entries and a leading gap of 0 is harmless.
      */
-    private fun waveform(beats: List<Beat>, coarse: Boolean): VibrationEffect {
+    private fun waveform(beats: List<Beat>, coarse: Boolean, strength: Float): VibrationEffect {
         val timings = LongArray(beats.size * 2)
         val amplitudes = IntArray(beats.size * 2)
         beats.forEachIndexed { i, beat ->
             timings[i * 2] = if (coarse) beat.gapMs.coerceAtLeast(if (i == 0) 0 else 20) else beat.gapMs
             timings[i * 2 + 1] = if (coarse) coarsePulseMs(beat) else beat.kind.pulseMs
             amplitudes[i * 2] = 0
-            amplitudes[i * 2 + 1] = (beat.kind.amplitude * beat.scale).toInt().coerceIn(1, 255)
+            amplitudes[i * 2 + 1] =
+                (beat.kind.amplitude * beat.scale * strength).toInt().coerceIn(1, 255)
         }
         return if (coarse) {
             // One volume only: the amplitude array would be a lie, and the
@@ -290,12 +319,16 @@ private object Primitives {
         VibrationEffect.Composition.PRIMITIVE_CLICK,
     )
 
-    fun compose(beats: List<Beat>): VibrationEffect {
+    fun compose(beats: List<Beat>, strength: Float): VibrationEffect {
         var composition = VibrationEffect.startComposition()
         beats.forEach { beat ->
             composition = composition.addPrimitive(
                 beat.kind.primitive(),
-                beat.scale,
+                // addPrimitive's scale is a fraction of the primitive's own
+                // strength and is rejected outside 0..1, so a strength above one
+                // can only push a soft beat up towards full — which is the
+                // audible half of what the control is for anyway.
+                (beat.scale * strength).coerceIn(0.01f, 1f),
                 beat.gapMs.toInt(),
             )
         }

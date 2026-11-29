@@ -584,6 +584,17 @@ class PlaybackService : MediaLibraryService() {
      */
     private val spatialAudioProcessorA = SpatialAudioProcessor()
     private val spatialAudioProcessorB = SpatialAudioProcessor()
+    private val eightDProcessorA = EightDAudioProcessor()
+    private val eightDProcessorB = EightDAudioProcessor()
+
+    /**
+     * The playing track's media id — which is its video id, see
+     * [PlayerConnection] — kept as a field so [applyEightDAudio] can resolve a
+     * per-song pin from a settings collector without touching the player off
+     * its own thread.
+     */
+    @Volatile
+    private var activeTrackId: String? = null
     private val equalizerProcessorA = EqualizerProcessor()
     private val equalizerProcessorB = EqualizerProcessor()
     private val transitionFilterA = TransitionFilterProcessor()
@@ -1648,6 +1659,7 @@ class PlaybackService : MediaLibraryService() {
         val exoPlayer = buildPlayer(
             singProcessorA,
             spatialAudioProcessorA,
+            eightDProcessorA,
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
@@ -1656,6 +1668,7 @@ class PlaybackService : MediaLibraryService() {
         val sparePlayer = buildPlayer(
             singProcessorB,
             spatialAudioProcessorB,
+            eightDProcessorB,
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
@@ -2740,12 +2753,13 @@ class PlaybackService : MediaLibraryService() {
     private fun buildPlayer(
         sing: VocalCutProcessor,
         spatial: SpatialAudioProcessor,
+        eightD: EightDAudioProcessor,
         equalizer: EqualizerProcessor,
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(sing, spatial, equalizer, filter, loudness))
+        .setRenderersFactory(silenceSkippingRenderers(sing, spatial, eightD, equalizer, filter, loudness))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -2937,6 +2951,10 @@ class PlaybackService : MediaLibraryService() {
         // corrects it — see [formatListener]'s onAudioInputFormatChanged.
         activeTrackIsDolbyAtmos = NerdStats.declaredFormat(mediaItem?.mediaId)?.isDolbyAtmos == true
         applySpatialAudioEnabled()
+        // A song can have 8D pinned on or off for itself, so the effect is
+        // re-resolved for whatever just became current.
+        activeTrackId = mediaItem?.mediaId
+        applyEightDAudio()
 
         // A genuinely different track, so the gain is re-read for it. A
         // quality upgrade never reaches here — it returns early in
@@ -5775,6 +5793,7 @@ class PlaybackService : MediaLibraryService() {
     private fun silenceSkippingRenderers(
         sing: VocalCutProcessor,
         spatial: SpatialAudioProcessor,
+        eightD: EightDAudioProcessor,
         equalizer: EqualizerProcessor,
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
@@ -5888,7 +5907,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(sing, spatial, equalizer, transition, loudness)
+            val dspChain = DspChain(sing, spatial, eightD, equalizer, transition, loudness)
             return PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -6136,6 +6155,7 @@ class PlaybackService : MediaLibraryService() {
         val newActive = buildPlayer(
             singProcessorA,
             spatialAudioProcessorA,
+            eightDProcessorA,
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
@@ -6144,6 +6164,7 @@ class PlaybackService : MediaLibraryService() {
         val newSpare = buildPlayer(
             singProcessorB,
             spatialAudioProcessorB,
+            eightDProcessorB,
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
@@ -6159,6 +6180,7 @@ class PlaybackService : MediaLibraryService() {
         newActive.shuffleModeEnabled = shuffleMode
         applyEqualizer()
         applySpatialAudioEnabled()
+        applyEightDAudio()
         if (items.isNotEmpty()) {
             newActive.setMediaItems(items, index.coerceIn(items.indices), position)
             // By hand, because the listener is attached below this: the
@@ -6282,6 +6304,23 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.eightDAudio.collect { applyEightDAudio() }
+        }
+        scope.launch {
+            AppSettings.eightDPeriodSeconds.collect { applyEightDAudio() }
+        }
+        scope.launch {
+            AppSettings.eightDDepth.collect { applyEightDAudio() }
+        }
+        scope.launch {
+            // A song pinned on or off overrides the global switch, so the pin
+            // sets have to re-resolve the effect the same way the switch does.
+            AppSettings.eightDOnSongs.collect { applyEightDAudio() }
+        }
+        scope.launch {
+            AppSettings.eightDOffSongs.collect { applyEightDAudio() }
+        }
+        scope.launch {
             AppSettings.singLevel.collect { applySingLevel() }
         }
         scope.launch {
@@ -6377,6 +6416,24 @@ class PlaybackService : MediaLibraryService() {
         val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
+    }
+
+    /**
+     * The effective 8D state: the playing song's own pin if it has one, else
+     * the global switch. Both processors are set together, as with spatial
+     * audio, so a crossfade does not change the effect halfway through.
+     */
+    private fun applyEightDAudio() {
+        val songId = activeTrackId.orEmpty()
+        val enabled = AppSettings.eightDForSong(songId) ?: AppSettings.eightDAudio.value
+        val period = AppSettings.eightDPeriodSeconds.value
+        val depth = AppSettings.eightDDepth.value
+        eightDProcessorA.periodSeconds = period
+        eightDProcessorB.periodSeconds = period
+        eightDProcessorA.depth = depth
+        eightDProcessorB.depth = depth
+        eightDProcessorA.enabled = enabled
+        eightDProcessorB.enabled = enabled
     }
 
     private fun applySingLevel() {

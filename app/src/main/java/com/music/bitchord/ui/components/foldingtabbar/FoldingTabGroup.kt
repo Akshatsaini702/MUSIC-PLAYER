@@ -80,6 +80,8 @@ import com.music.bitchord.ui.components.backdrop.highlight.Highlight
 import com.music.bitchord.ui.components.backdrop.shadow.InnerShadow
 import com.music.bitchord.ui.components.backdrop.shadow.Shadow
 import com.music.bitchord.ui.components.glassUsesDarkAppearance
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.rememberHaptics
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -108,6 +110,7 @@ internal fun FoldingTabGroup(
     content: @Composable RowScope.() -> Unit,
 ) {
     val isLightTheme = !glassUsesDarkAppearance()
+    val haptics = rememberHaptics()
     val tabsBackdrop = rememberLayerBackdrop()
     val widthPx = remember { mutableFloatStateOf(0f) }
     val onSelected by rememberUpdatedState(onTabSelected)
@@ -141,9 +144,12 @@ internal fun FoldingTabGroup(
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 78f / 56f,
-                onDragStarted = {},
+                onDragStarted = { haptics.play(Haptic.Tick) },
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
+                    // The slot letting go and landing on a tab, which is the
+                    // one moment in the gesture that decides anything.
+                    haptics.play(Haptic.Select)
                     // Releasing on the current tab still navigates: it is how a detail screen returns to its tab root.
                     if (targetIndex == currentIndex) onSelected(targetIndex)
                     currentIndex = targetIndex
@@ -151,10 +157,15 @@ internal fun FoldingTabGroup(
                     animationScope.launch { offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f)) }
                 },
                 onDrag = { _, dragAmount ->
+                    val before = targetValue.fastRoundToInt()
                     updateValue(
                         (targetValue + dragAmount.x / tabWidth() * if (isLtr) 1f else -1f)
                             .fastCoerceIn(0f, (tabsCount - 1).toFloat())
                     )
+                    // Dragged far enough that releasing would now land on a
+                    // different tab: the lightest beat there is, because a
+                    // slow drag back and forth crosses this line repeatedly.
+                    if (targetValue.fastRoundToInt() != before) haptics.play(Haptic.Notch)
                     animationScope.launch { offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x) }
                 },
             )
@@ -327,6 +338,7 @@ internal fun RowScope.FoldingTabCell(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val scale = LocalLiquidBottomTabScale.current
+    val cellHaptics = rememberHaptics()
     var bounds by remember { androidx.compose.runtime.mutableStateOf(Rect.Zero) }
     androidx.compose.foundation.layout.Column(
         Modifier
@@ -336,7 +348,10 @@ internal fun RowScope.FoldingTabCell(
                 interactionSource = null,
                 indication = null,
                 role = Role.Tab,
-                onClick = onClick,
+                onClick = {
+                    cellHaptics.play(Haptic.Select)
+                    onClick()
+                },
                 onLongClick = onLongClick?.let { { it(bounds) } },
             )
             .fillMaxHeight()

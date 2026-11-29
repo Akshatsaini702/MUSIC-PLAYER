@@ -30,11 +30,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.music.bitchord.ui.components.clothRevealPath
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
@@ -94,6 +97,26 @@ fun FoldingTabBar(
             if (inSearch) 1f else 0f,
             spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
         )
+    }
+
+    // The cloth. Both the search glass and the field it holds are clipped to
+    // it, so the surface and its contents come out of the hole together rather
+    // than the text appearing over a growing pill — see [clothRevealPath].
+    //
+    // Read in the draw phase, not composition: the spring runs at frame rate.
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val clothClip = Modifier.drawWithContent {
+        val s = search.value.coerceIn(0f, 1f)
+        val folded = fold.value.coerceIn(0f, 1f)
+        // Nothing to unfurl while the bar is folded: there the search element
+        // is its circle and the reveal has no part to play.
+        if (s <= 0.004f || s >= 0.996f || folded > 0.5f) {
+            drawContent()
+        } else {
+            clipPath(clothRevealPath(size, s, fromRight = isLtr)) {
+                this@drawWithContent.drawContent()
+            }
+        }
     }
 
     val selected = scope.getInlineTab(selectedTabKey)
@@ -169,6 +192,7 @@ fun FoldingTabBar(
                 Modifier
                     .graphicsLayer(elasticStretchLayerBlock(searchGlow))
                     .graphicsLayer { alpha = maxOf(fold.value, search.value).coerceIn(0f, 1f) }
+                    .then(clothClip)
                     .background(colors.backgroundColor, shapes.standaloneTabShape)
                     .clip(shapes.standaloneTabShape)
                     .then(tabBarContentModifier)
@@ -201,6 +225,7 @@ fun FoldingTabBar(
             Box(
                 Modifier
                     .graphicsLayer { alpha = (search.value * (1f - fold.value)).coerceIn(0f, 1f) }
+                    .then(clothClip)
                     .then(if (!inSearch || isInline) Modifier.clearAndSetSemantics {} else Modifier)
             ) {
                 if (inSearch || search.value > 0f) {

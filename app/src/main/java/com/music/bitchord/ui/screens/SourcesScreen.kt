@@ -64,8 +64,8 @@ import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import com.music.bitchord.ui.components.GlassSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -692,7 +692,7 @@ private fun TidalAutoUpdateRow() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(
+        GlassSwitch(
             checked = autoUpdate,
             onCheckedChange = {
                 com.music.bitchord.data.tidal.TidalInstances.setAutoUpdate(it)
@@ -940,7 +940,7 @@ private fun SourceRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            Switch(
+            GlassSwitch(
                 checked = config.enabled,
                 onCheckedChange = onToggle,
                 colors = SwitchDefaults.colors(

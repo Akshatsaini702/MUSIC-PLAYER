@@ -75,6 +75,48 @@ private val IvoryColors = lightColorScheme(
     outline = Color(0xFFE2D5BD),
 )
 
+/** Gamma: irradiated green over a green-black ground, with a violet counter-accent. */
+private val GammaColors = darkColorScheme(
+    primary = Color(0xFF7CF03A),
+    onPrimary = Color(0xFF07180A),
+    secondary = Color(0xFFA974FF),
+    background = Color(0xFF050B06),
+    onBackground = Color(0xFFE6FFE1),
+    surface = Color(0xFF0B1A0D),
+    onSurface = Color(0xFFE6FFE1),
+    surfaceVariant = Color(0xFF142B17),
+    onSurfaceVariant = Color(0xFF8FB78C),
+    outline = Color(0xFF1F4024),
+)
+
+/** Scarlet: crimson over midnight blue — the red leads, the cobalt answers it. */
+private val ScarletColors = darkColorScheme(
+    primary = Color(0xFFFF3B47),
+    onPrimary = Color(0xFF1A0407),
+    secondary = Color(0xFF2E6BFF),
+    background = Color(0xFF07080F),
+    onBackground = Color(0xFFF2EEF2),
+    surface = Color(0xFF12101C),
+    onSurface = Color(0xFFF2EEF2),
+    surfaceVariant = Color(0xFF1E1A2E),
+    onSurfaceVariant = Color(0xFFA79BB0),
+    outline = Color(0xFF34263C),
+)
+
+/** Nocturne: true black with a single gold accent, so the glass reads as cut metal. */
+private val NocturneColors = darkColorScheme(
+    primary = Color(0xFFFFC928),
+    onPrimary = Color(0xFF17130A),
+    secondary = Color(0xFF6E7681),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF4F1E8),
+    surface = Color(0xFF0B0B0C),
+    onSurface = Color(0xFFF4F1E8),
+    surfaceVariant = Color(0xFF17171A),
+    onSurfaceVariant = Color(0xFF8E8E93),
+    outline = Color(0xFF26262B),
+)
+
 /**
  * SF Pro Display, the face Apple Music itself is set in. Only the weights the
  * type scale actually asks for are bundled; Compose synthesises nothing, so a
@@ -130,6 +172,9 @@ fun BitChordTheme(
         colorScheme = when (mode) {
             ThemeMode.MIDNIGHT -> MidnightColors
             ThemeMode.IVORY -> IvoryColors
+            ThemeMode.GAMMA -> GammaColors
+            ThemeMode.SCARLET -> ScarletColors
+            ThemeMode.NOCTURNE -> NocturneColors
             else -> if (darkTheme) DarkColors else LightColors
         },
         typography = BitChordTypography,

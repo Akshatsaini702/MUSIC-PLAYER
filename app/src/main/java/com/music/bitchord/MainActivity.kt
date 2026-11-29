@@ -236,6 +236,8 @@ import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.bitchord.ui.components.FloatingBottomBar
 import com.music.bitchord.ui.components.GlassFoldingNavBar
+import com.music.bitchord.ui.components.BottomSearchBar
+import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.components.GlassNavBar
 import com.music.bitchord.ui.components.NavSearchState
 import com.music.bitchord.ui.components.floatingtabbar.FloatingTabBarScrollConnection
@@ -259,7 +261,6 @@ import com.music.bitchord.ui.components.QueueActionNotice
 import com.music.bitchord.ui.components.QueueActionNoticeHost
 import com.music.bitchord.ui.components.TopBarAccountButton
 import com.music.bitchord.ui.screens.SegmentedControl
-import com.music.bitchord.ui.components.SearchField
 import com.music.bitchord.sharedui.resources.Res as SharedRes
 import com.music.bitchord.sharedui.resources.search_hint
 import com.music.bitchord.sharedui.resources.search_library_hint
@@ -383,6 +384,9 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.DARK -> true
                 ThemeMode.MIDNIGHT -> true
                 ThemeMode.IVORY -> false
+                ThemeMode.GAMMA -> true
+                ThemeMode.SCARLET -> true
+                ThemeMode.NOCTURNE -> true
             }
             BitChordTheme(darkTheme = darkTheme, mode = theme) {
                 // The glass surfaces sample this layer, and a layer records only
@@ -545,6 +549,8 @@ private fun BitChordApp(
         )
     }
     playerSheetMotion.windowInfo = LocalWindowInfo.current
+    // The pull's own feedback; see [PlayerSheetMotion.haptics].
+    playerSheetMotion.haptics = rememberHaptics()
     // "Reduce animation" keeps the player as it always was: M3's own slide up
     // and down, its own scrim and window animations, no pull from the mini
     // player and no artwork flying between the two. Everything below that
@@ -713,8 +719,11 @@ private fun BitChordApp(
     val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
     // Set each time the search tab is tapped, which SearchScreen uses as a
     // signal to focus the input field.
+    // Kept only to satisfy [SearchScreen]'s focus contract: the page draws no
+    // field of its own on the phone (`showField = false`), so nothing ever
+    // asks for this and nothing acts on it. The desktop window is where that
+    // parameter still earns its keep.
     var searchFocusRequested by remember { mutableStateOf(false) }
-    val searchFieldFocus = remember { FocusRequester() }
     var searchVisualActive by rememberSaveable { mutableStateOf(false) }
     var searchKeyboardActive by rememberSaveable { mutableStateOf(false) }
     var lastSearchTab by rememberSaveable { mutableIntStateOf(TAB_HOME) }
@@ -3891,41 +3900,17 @@ private fun BitChordApp(
                         else -> null
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
-                    // Only on the Search tab itself, not on anything pushed over it.
-                    accessory = if (
-                        !useFoldingNav &&
-                        selectedTab == TAB_SEARCH && detail == null && selectedMoodGenre == null &&
-                        libraryShowAll == null && !showSettings && !showAccountScrobbling &&
-                        !showSources && !showListenTogether && !showEqualizer && !showDiscord &&
-                        !showHistory && !showFlow && !showReplay
-                    ) {
-                        {
-                            // The search field lives up here in the bar, beside the
-                            // account photo, so it answers the nav bar's Search tap
-                            // itself: focus and keyboard, the way the page used to.
-                            val keyboard = LocalSoftwareKeyboardController.current
-                            LaunchedEffect(searchFocusRequested) {
-                                if (searchFocusRequested) {
-                                    searchFieldFocus.requestFocus()
-                                    keyboard?.show()
-                                    searchFocusRequested = false
-                                }
-                            }
-                            SearchField(
-                                query = query,
-                                onQueryChange = viewModel::onQueryChange,
-                                onSubmit = viewModel::submitSearch,
-                                focusRequester = searchFieldFocus,
-                                placeholder = org.jetbrains.compose.resources.stringResource(
-                                    if (searchSource == SearchSource.LIBRARY) {
-                                        SharedRes.string.search_library_hint
-                                    } else {
-                                        SharedRes.string.search_hint
-                                    },
-                                ),
-                            )
-                        }
-                    } else null,
+                    // No search field up here, on any bar, in any state.
+                    //
+                    // There used to be one for the non-folding bars: the field
+                    // sat in the top bar beside the account photo while the
+                    // folding bar carried its own at the bottom, so which end
+                    // of the phone search lived at depended on two settings.
+                    // It is the bottom now, always — [BottomSearchBar] is the
+                    // one search field the phone has, and it is a thumb's
+                    // reach from the tab that opens it. The top bar keeps its
+                    // title and its actions.
+                    accessory = null,
                     actions = {
                         // This is intentionally scoped to Listen together: the
                         // round-trip time is meaningful while coordinating a
@@ -4155,19 +4140,18 @@ private fun BitChordApp(
                     libraryShowAll = null
 
                     if (index == TAB_SEARCH) {
-                        if (useFoldingNav) {
-                            if (selectedTab != TAB_SEARCH) {
-                                lastSearchTab = selectedTab
-                                selectedTab = TAB_SEARCH
-                                searchVisualActive = true
-                                searchKeyboardActive = false
-                            } else {
-                                searchKeyboardActive = true
-                            }
-                        } else {
+                        // The same flow on every bar: first tap opens the
+                        // bottom field, a second one puts the keyboard up.
+                        // It used to fork here, and the non-folding branch
+                        // focused a field in the top bar that no longer
+                        // exists — see the top bar's `accessory`.
+                        if (selectedTab != TAB_SEARCH) {
+                            lastSearchTab = selectedTab
                             selectedTab = TAB_SEARCH
-                            viewModel.onQueryChange("")
-                            searchFocusRequested = true
+                            searchVisualActive = true
+                            searchKeyboardActive = false
+                        } else {
+                            searchKeyboardActive = true
                         }
                     } else {
                         searchVisualActive = false
@@ -4253,6 +4237,23 @@ private fun BitChordApp(
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    // Glass off entirely, and this bar has no search slot
+                    // either — so the one field stands above it, at the bottom
+                    // of the screen like everywhere else.
+                    if (searchVisualActive) {
+                        BottomSearchBar(
+                            state = navSearchState,
+                            placeholder = org.jetbrains.compose.resources.stringResource(
+                                if (searchSource == SearchSource.LIBRARY) {
+                                    SharedRes.string.search_library_hint
+                                } else {
+                                    SharedRes.string.search_hint
+                                },
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
@@ -4784,6 +4785,36 @@ private fun BitChordApp(
                 },
                 onToggleSpatialAudio = if (fromPlayer) {
                     { AppSettings.setSpatialAudio(!AppSettings.spatialAudio.value) }
+                } else {
+                    null
+                },
+                // Pinned per song, so a track that only works in 8D keeps it
+                // and the rest of the library is unaffected. Reading both sets
+                // here is what makes the row recompose when the pin changes.
+                eightDForSong = if (fromPlayer) {
+                    val pinnedOn = AppSettings.eightDOnSongs.collectAsStateWithLifecycle().value
+                    val pinnedOff = AppSettings.eightDOffSongs.collectAsStateWithLifecycle().value
+                    when {
+                        pinnedOn.contains(song.videoId) -> true
+                        pinnedOff.contains(song.videoId) -> false
+                        else -> null
+                    }
+                } else {
+                    null
+                },
+                eightDGlobal = AppSettings.eightDAudio.collectAsStateWithLifecycle().value,
+                onCycleEightD = if (fromPlayer) {
+                    {
+                        // On -> off -> follow the switch, round again.
+                        AppSettings.setEightDForSong(
+                            song.videoId,
+                            when (AppSettings.eightDForSong(song.videoId)) {
+                                null -> true
+                                true -> false
+                                false -> null
+                            },
+                        )
+                    }
                 } else {
                     null
                 },
@@ -5988,6 +6019,15 @@ private fun AppGlassNav(
             modifier = Modifier.fillMaxWidth(),
         )
     } else {
+        // This bar has no search slot of its own, so the field stands above
+        // it — still at the bottom of the screen, which is the point.
+        if (search.visualActive) {
+            BottomSearchBar(
+                state = search,
+                placeholder = placeholder,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         GlassNavBar(
             tabs = tabs,
             selectedIndex = selectedIndex,
