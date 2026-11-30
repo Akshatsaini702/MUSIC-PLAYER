@@ -834,8 +834,6 @@ private fun WebDavUploadRow(
     }
 }
 
-/** End of track or a duration, plus a way out once one is running. */
-@Composable
 /**
  * The seven speeds, as a list of rows rather than a slider.
  *
@@ -902,6 +900,8 @@ private fun SpeedPicker(songId: String, palette: ArtworkPalette, onBack: () -> U
     }
 }
 
+/** End of track or a duration, plus a way out once one is running. */
+@Composable
 private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
     val chosen by SleepTimer.minutes.collectAsStateWithLifecycle()
     val afterTrack by SleepTimer.afterTrack.collectAsStateWithLifecycle()
