@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="PRISM.png" alt="PRISM app icon" width="180" />
+<img src="TUNEX.png" alt="TuneX app icon" width="180" />
 
-# PRISM
+# TuneX
 
 ### A music player for Android, built on [Auris](https://github.com/OreoMuncher45/Auris)
 
 </div>
 
-PRISM is my fork of [Auris](https://github.com/OreoMuncher45/Auris) by OreoMuncher45, which is itself a fork of [BitChord](https://github.com/kushagrasinghx/BitChord) by kushagra. The player, streaming and Liquid Glass interface come from those projects; the features below are what PRISM adds.
+TuneX is my fork of [Auris](https://github.com/OreoMuncher45/Auris) by OreoMuncher45, which is itself a fork of [BitChord](https://github.com/kushagrasinghx/BitChord) by kushagra. The player, streaming and Liquid Glass interface come from those projects; the features below are what TuneX adds.
 
 - **8D audio** — the music orbits your head, with per-ear timing, level and tone, not just left-right panning. Pin it on or off per song.
 - **Playback speed** — seven steps from 0.5x to 2x on the player, remembered per song, with pitch kept natural.
@@ -22,7 +22,7 @@ PRISM is my fork of [Auris](https://github.com/OreoMuncher45/Auris) by OreoMunch
 
 ## Install on your phone
 
-Open **https://github.com/Akshatsaini702/MUSIC-PLAYER/releases/latest** on the phone and download `PRISM-arm64-v8a.apk`. Allow installing from your browser when Android asks. New builds appear there automatically on every push, and the app offers them itself.
+Open **https://github.com/Akshatsaini702/MUSIC-PLAYER/releases/latest** on the phone and download `TuneX-arm64-v8a.apk`. Allow installing from your browser when Android asks. New builds appear there automatically on every push, and the app offers them itself.
 
 Licensed GPL-3.0, like the projects it comes from. Original README follows.
 

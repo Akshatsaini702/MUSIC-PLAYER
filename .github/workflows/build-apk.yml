@@ -64,23 +64,23 @@ jobs:
         run: |
           mkdir -p dist
           for f in app/build/outputs/apk/dev/release/*.apk; do
-            name=$(basename "$f" | sed -E 's/^app-dev-/PRISM-/; s/-release//')
+            name=$(basename "$f" | sed -E 's/^app-dev-/TuneX-/; s/-release//')
             cp "$f" "dist/$name"
           done
           ls -lh dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PRISM-apks
+          name: TuneX-apks
           path: dist/*.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: 3.0.${{ github.run_number }}
-          name: PRISM 3.0.${{ github.run_number }}
+          name: TuneX 3.0.${{ github.run_number }}
           make_latest: true
           body: |
-            **Which file to download on your phone:** `PRISM-arm64-v8a.apk` (almost every phone from the last 6 years).
-            If that one won't install, use `PRISM-universal.apk`.
+            **Which file to download on your phone:** `TuneX-arm64-v8a.apk` (almost every phone from the last 6 years).
+            If that one won't install, use `TuneX-universal.apk`.
           files: dist/*.apk

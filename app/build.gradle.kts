@@ -121,7 +121,7 @@ android {
             // Our own package and name, so this installs beside Auris rather
             // than colliding with it.
             applicationId = "com.akshatsaini.musicplayer"
-            resValue("string", "app_name", "PRISM")
+            resValue("string", "app_name", "TuneX")
         }
         create("prod") {
             dimension = "env"

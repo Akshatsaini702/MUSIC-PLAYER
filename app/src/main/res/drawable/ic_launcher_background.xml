@@ -1,26 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PRISM launcher icon. Generated from prism2.svg; 108x108 adaptive-icon canvas. -->
+<!-- TuneX launcher icon: a music note filled with overlapping colour bubbles.
+     Source: design/tunex-icon.svg. 108x108 adaptive-icon canvas. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z" android:fillColor="#FFFCFBFF" />
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="44" android:centerY="38" android:gradientRadius="82">
-                <item android:offset="0" android:color="#FF1D1238" />
-                <item android:offset="0.55" android:color="#FF0D0A1C" />
-                <item android:offset="1" android:color="#FF050409" />
+            <gradient android:type="radial" android:centerX="26" android:centerY="28" android:gradientRadius="36">
+                <item android:offset="0" android:color="#D9FFB3CB" />
+                <item android:offset="1" android:color="#00FFB3CB" />
             </gradient>
         </aapt:attr>
     </path>
-    <path android:pathData="M55,18 a38,38 0 1,1 0,76 a38,38 0 1,1 0,-76 z">
+    <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="55" android:centerY="56" android:gradientRadius="38">
-                <item android:offset="0" android:color="#80B14DFF" />
-                <item android:offset="0.55" android:color="#265B3DFF" />
-                <item android:offset="1" android:color="#005B3DFF" />
+            <gradient android:type="radial" android:centerX="84" android:centerY="34" android:gradientRadius="36">
+                <item android:offset="0" android:color="#CCFFD98A" />
+                <item android:offset="1" android:color="#00FFD98A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="80" android:centerY="84" android:gradientRadius="38">
+                <item android:offset="0" android:color="#D99EDCFF" />
+                <item android:offset="1" android:color="#009EDCFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="24" android:centerY="86" android:gradientRadius="36">
+                <item android:offset="0" android:color="#D9CDB8FF" />
+                <item android:offset="1" android:color="#00CDB8FF" />
             </gradient>
         </aapt:attr>
     </path>
