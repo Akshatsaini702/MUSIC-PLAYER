@@ -455,6 +455,28 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+
+    /**
+     * The speed a song with no speed of its own plays at.
+     *
+     * [playbackSpeed] above is the live value the engine follows and is
+     * overwritten on every track change; this is the preference behind it.
+     * Separating the two is what lets one song be pinned to 1.5x without
+     * every song after it inheriting that.
+     */
+    val playbackSpeedDefault = MutableStateFlow(1.0f)
+
+    /**
+     * Songs with a speed of their own, by id.
+     *
+     * Only songs that differ from [playbackSpeedDefault] are in here: setting
+     * a song to the default removes it rather than storing a redundant entry,
+     * so the map stays the size of the exceptions.
+     */
+    val speedPins = MutableStateFlow<Map<String, Float>>(emptyMap())
+
+    /** Whether the player shows the speed slider under its volume slider. */
+    val showSpeedOnPlayer = MutableStateFlow(true)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
 
     /** Which shell the app wears — see [AppUi]. Defaults to the modern UI. */
@@ -1040,6 +1062,20 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        playbackSpeedDefault.value = prefs.getFloat(KEY_SPEED_DEFAULT, 1.0f)
+        showSpeedOnPlayer.value = prefs.getBoolean(KEY_SHOW_SPEED_ON_PLAYER, true)
+        // Stored as "id|speed" lines because a prefs store holds a set of
+        // strings and not a map. A malformed line is dropped rather than
+        // thrown on: a speed is not worth failing a cold start over.
+        speedPins.value = prefs.getStringSet(KEY_SPEED_PINS, emptySet())
+            .orEmpty()
+            .mapNotNull { line ->
+                val cut = line.lastIndexOf('|')
+                if (cut <= 0) return@mapNotNull null
+                val speed = line.substring(cut + 1).toFloatOrNull() ?: return@mapNotNull null
+                line.substring(0, cut) to speed
+            }
+            .toMap()
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
@@ -1520,6 +1556,40 @@ object AppSettings {
             stored.getOrElse(it) { 0f }.coerceIn(-EqLayout.MANUAL_RANGE_DB, EqLayout.MANUAL_RANGE_DB)
         }
     }
+
+    fun setPlaybackSpeedDefault(value: Float) {
+        val coerced = value.coerceIn(0.25f, 4f)
+        playbackSpeedDefault.value = coerced
+        prefs.edit().putFloat(KEY_SPEED_DEFAULT, coerced).apply()
+    }
+
+    fun setShowSpeedOnPlayer(value: Boolean) {
+        showSpeedOnPlayer.value = value
+        prefs.edit().putBoolean(KEY_SHOW_SPEED_ON_PLAYER, value).apply()
+    }
+
+    /**
+     * Gives one song a speed of its own, or clears it when [value] is the
+     * default. See [PlayerSettingsSource.setSpeedForSong] for why per song.
+     */
+    fun setSpeedForSong(songId: String, value: Float) {
+        if (songId.isEmpty()) return
+        val next = speedPins.value.toMutableMap()
+        if (value == playbackSpeedDefault.value) {
+            if (next.remove(songId) == null) return
+        } else {
+            if (next[songId] == value) return
+            next[songId] = value
+        }
+        speedPins.value = next
+        prefs.edit()
+            .putStringSet(KEY_SPEED_PINS, next.map { "${it.key}|${it.value}" }.toSet())
+            .apply()
+    }
+
+    /** The song's own speed, or null where it follows the default. */
+    fun speedForSong(songId: String): Float? =
+        if (songId.isEmpty()) null else speedPins.value[songId]
 
     fun setPlaybackSpeed(value: Float) {
         playbackSpeed.value = value
@@ -2381,6 +2451,9 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_SPEED_DEFAULT = "playback_speed_default"
+    private const val KEY_SPEED_PINS = "playback_speed_pins"
+    private const val KEY_SHOW_SPEED_ON_PLAYER = "show_speed_on_player"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_UI = "app_ui"
     private const val KEY_CLASSIPOD_COLORWAY = "classipod_colorway"

@@ -87,6 +87,10 @@ import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.rememberHaptics
+import com.music.bitchord.ui.player.PLAYBACK_SPEED_STEPS
+import com.music.bitchord.ui.player.formatPlaybackSpeed
 import com.music.bitchord.data.webdav.WebDavUploads
 import kotlin.math.roundToInt
 import com.music.bitchord.download.DownloadState
@@ -242,6 +246,7 @@ fun SongActionsSheet(
     presentation: SongActionsPresentation = SongActionsPresentation.Sheet,
 ) {
     var pickingSleepTimer by remember { mutableStateOf(false) }
+    var pickingSpeed by remember { mutableStateOf(false) }
     val menu = presentation == SongActionsPresentation.Menu
     // "Sort into…" opens in place rather than in a second sheet: six choices
     // are not worth a new screen, and the correction is about this artist,
@@ -442,6 +447,19 @@ fun SongActionsSheet(
                 accent = palette.accent,
             ) { pickingSleepTimer = true }
         }
+        if (showSleepTimer) {
+            // Gated on the same flag as the sleep timer: both are about the
+            // thing currently playing, so neither belongs on a row tapped from
+            // a search result.
+            val pinned = AppSettings.speedPins.collectAsStateWithLifecycle().value[song.videoId]
+            val default = AppSettings.playbackSpeedDefault.collectAsStateWithLifecycle().value
+            ActionRow(
+                icon = Icons.Rounded.Headphones,
+                label = stringResource(R.string.playback_speed_label),
+                value = formatPlaybackSpeed(pinned ?: default),
+                accent = palette.accent,
+            ) { pickingSpeed = true }
+        }
         // Deliberately outside the online-only block below. Local files and
         // completed downloads use the same player lyric clock (including
         // embedded synced lyrics), so they need this control just as much as
@@ -542,6 +560,14 @@ fun SongActionsSheet(
     TintedSheet(palette = palette, imageUrl = song.thumbnailUrl, modifier = modifier) {
         if (pickingSleepTimer) {
             SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+            return@TintedSheet
+        }
+        if (pickingSpeed) {
+            SpeedPicker(
+                songId = song.videoId,
+                palette = palette,
+                onBack = { pickingSpeed = false },
+            )
             return@TintedSheet
         }
 
@@ -810,6 +836,72 @@ private fun WebDavUploadRow(
 
 /** End of track or a duration, plus a way out once one is running. */
 @Composable
+/**
+ * The seven speeds, as a list of rows rather than a slider.
+ *
+ * The player carries the slider, which is the right instrument there — a thumb
+ * is already on the screen and the change is heard immediately. In a menu the
+ * same seven stops are better as rows: they can be read, they show which one is
+ * current, and picking one is a single tap rather than a drag that has to land.
+ *
+ * [SleepOption] is the row, borrowed rather than copied: a tick, a label and an
+ * accent is exactly this shape, and a second identical composable under a
+ * different name would only drift from it.
+ */
+@Composable
+private fun SpeedPicker(songId: String, palette: ArtworkPalette, onBack: () -> Unit) {
+    val pins by AppSettings.speedPins.collectAsStateWithLifecycle()
+    val default by AppSettings.playbackSpeedDefault.collectAsStateWithLifecycle()
+    val current = pins[songId] ?: default
+    val haptics = rememberHaptics()
+
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 8.dp, end = 22.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.playback_speed_label),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = stringResource(R.string.playback_speed_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+
+        PLAYBACK_SPEED_STEPS.forEach { speed ->
+            SleepOption(
+                label = if (speed == 1f) {
+                    stringResource(R.string.playback_speed_normal_label)
+                } else {
+                    formatPlaybackSpeed(speed)
+                },
+                selected = speed == current,
+                accent = palette.accent,
+            ) {
+                haptics.play(Haptic.Select)
+                AppSettings.setSpeedForSong(songId, speed)
+                onBack()
+            }
+        }
+    }
+}
+
 private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
     val chosen by SleepTimer.minutes.collectAsStateWithLifecycle()
     val afterTrack by SleepTimer.afterTrack.collectAsStateWithLifecycle()

@@ -186,6 +186,11 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override val fullBleedArtwork = MutableStateFlow(false)
     override val hideSongStatus = MutableStateFlow(false)
     override val hideVolumeBar = MutableStateFlow(false)
+    override val playbackSpeed = MutableStateFlow(1f)
+
+    // The desktop window has no speed control of its own yet, so the row stays
+    // off rather than showing one that nothing is listening to.
+    override val showSpeedOnPlayer = MutableStateFlow(false)
     override val lastPlayerScreen = MutableStateFlow(
         runCatching { LastPlayerScreen.valueOf(persistence.string(KEY_LAST_SCREEN, "MAIN")) }
             .getOrDefault(LastPlayerScreen.MAIN),
@@ -217,6 +222,10 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override fun setLastPlayerScreen(value: LastPlayerScreen) {
         lastPlayerScreen.value = value
         persistence.saveString(KEY_LAST_SCREEN, value.name)
+    }
+
+    override fun setSpeedForSong(songId: String, value: Float) {
+        playbackSpeed.value = value
     }
 
     override fun setLyricsOffsetMs(value: Int) {

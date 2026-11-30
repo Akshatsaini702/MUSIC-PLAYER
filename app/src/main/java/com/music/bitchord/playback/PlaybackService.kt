@@ -2955,6 +2955,7 @@ class PlaybackService : MediaLibraryService() {
         // re-resolved for whatever just became current.
         activeTrackId = mediaItem?.mediaId
         applyEightDAudio()
+        applyPlaybackSpeedForTrack()
 
         // A genuinely different track, so the gain is re-read for it. A
         // quality upgrade never reaches here — it returns early in
@@ -6304,6 +6305,12 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.speedPins.collect { applyPlaybackSpeedForTrack() }
+        }
+        scope.launch {
+            AppSettings.playbackSpeedDefault.collect { applyPlaybackSpeedForTrack() }
+        }
+        scope.launch {
             AppSettings.eightDAudio.collect { applyEightDAudio() }
         }
         scope.launch {
@@ -6416,6 +6423,24 @@ class PlaybackService : MediaLibraryService() {
         val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
+    }
+
+    /**
+     * Puts the playing song's own speed into effect, or the default where it
+     * has none.
+     *
+     * [AppSettings.playbackSpeed] is the live value the collector below pushes
+     * to the players, so resolving into it is all this has to do — there is no
+     * second path to the engine to keep in step, and
+     * [CrossfadeController] keeps reading the same field it always has.
+     */
+    private fun applyPlaybackSpeedForTrack() {
+        val songId = activeTrackId.orEmpty()
+        val resolved = AppSettings.speedForSong(songId)
+            ?: AppSettings.playbackSpeedDefault.value
+        if (AppSettings.playbackSpeed.value != resolved) {
+            AppSettings.setPlaybackSpeed(resolved)
+        }
     }
 
     /**

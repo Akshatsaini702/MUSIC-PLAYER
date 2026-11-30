@@ -901,6 +901,7 @@ fun NowPlayingScreen(
         onSeek(adjustedLyricsSeekTarget(lineTimeMs, lyricsOffsetMs))
     }
     val hideVolumeBar by PlayerSettings.hideVolumeBar.collectAsStateWithLifecycle()
+    val showSpeedOnPlayer by PlayerSettings.showSpeedOnPlayer.collectAsStateWithLifecycle()
     val hideSongStatus by PlayerSettings.hideSongStatus.collectAsStateWithLifecycle()
 
     // Animated cover art: the looping video some labels publish alongside a
@@ -2039,15 +2040,23 @@ fun NowPlayingScreen(
                                 compact = compact,
                             )
                         },
-                        volume = if (hideVolumeBar) {
+                        volume = if (hideVolumeBar && !showSpeedOnPlayer) {
                             null
                         } else {
                             {
-                                VolumeRow(
-                                    value = { volume.level.value },
-                                    onValueChange = onVolumeChange,
-                                    onValueChangeFinished = onVolumeChangeFinished,
-                                )
+                                Column {
+                                    if (!hideVolumeBar) {
+                                        VolumeRow(
+                                            value = { volume.level.value },
+                                            onValueChange = onVolumeChange,
+                                            onValueChangeFinished = onVolumeChangeFinished,
+                                        )
+                                    }
+                                    if (showSpeedOnPlayer) {
+                                        if (!hideVolumeBar) Spacer(Modifier.height(10.dp))
+                                        SpeedRow(songId = song.videoId)
+                                    }
+                                }
                             }
                         },
                     )
@@ -3803,6 +3812,13 @@ fun NowPlayingScreen(
                 )
             } else {
                 Spacer(Modifier.height(VOLUME_ROW_HEIGHT))
+            }
+
+            // Under the volume slider, where the other continuous control
+            // already is, so the two read as a pair.
+            if (showSpeedOnPlayer) {
+                Spacer(Modifier.height(10.dp))
+                SpeedRow(songId = song.videoId)
             }
 
             // The volume slider already has 13dp below its drawn track.

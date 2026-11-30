@@ -158,6 +158,9 @@ import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.AppUi
 import com.music.bitchord.data.settings.ThemeMode
+import com.music.bitchord.ui.player.PLAYBACK_SPEED_STEPS
+import com.music.bitchord.ui.player.formatPlaybackSpeed
+import com.music.bitchord.ui.player.nearestPlaybackSpeedIndex
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.HapticTuning
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -213,6 +216,8 @@ fun SettingsScreen(
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val eightDAudio by AppSettings.eightDAudio.collectAsStateWithLifecycle()
+    val showSpeedOnPlayer by AppSettings.showSpeedOnPlayer.collectAsStateWithLifecycle()
+    val playbackSpeedDefault by AppSettings.playbackSpeedDefault.collectAsStateWithLifecycle()
     val eightDPeriod by AppSettings.eightDPeriodSeconds.collectAsStateWithLifecycle()
     val eightDDepth by AppSettings.eightDDepth.collectAsStateWithLifecycle()
     val hapticFeedback by AppSettings.hapticFeedback.collectAsStateWithLifecycle()
@@ -833,6 +838,43 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
+                )
+            }
+            val speedOnPlayerTitle = stringResource(R.string.playback_speed_on_player)
+            row(speedOnPlayerTitle, "speed", "playback", "tempo", "slider") {
+                SettingsRow(
+                    icon = Icons.Rounded.Headphones,
+                    title = speedOnPlayerTitle,
+                    subtitle = stringResource(R.string.playback_speed_on_player_subtitle),
+                    trailing = {
+                        GlassSwitch(
+                            checked = showSpeedOnPlayer,
+                            onCheckedChange = AppSettings::setShowSpeedOnPlayer,
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    },
+                    onClick = { AppSettings.setShowSpeedOnPlayer(!showSpeedOnPlayer) },
+                )
+            }
+            val speedDefaultTitle = stringResource(R.string.playback_speed_default)
+            row(speedDefaultTitle, "speed", "default", "tempo") {
+                // The speed a song with no setting of its own plays at. A
+                // per-song speed overrides this; see
+                // [AppSettings.setSpeedForSong].
+                SliderRow(
+                    icon = Icons.Rounded.Tune,
+                    title = speedDefaultTitle,
+                    value = formatPlaybackSpeed(playbackSpeedDefault),
+                    sliderValue = nearestPlaybackSpeedIndex(playbackSpeedDefault).toFloat(),
+                    onSliderValue = {
+                        val step = it.roundToInt().coerceIn(0, PLAYBACK_SPEED_STEPS.lastIndex)
+                        AppSettings.setPlaybackSpeedDefault(PLAYBACK_SPEED_STEPS[step])
+                    },
+                    valueRange = 0f..PLAYBACK_SPEED_STEPS.lastIndex.toFloat(),
+                    steps = PLAYBACK_SPEED_STEPS.size - 2,
                 )
             }
             val eightDTitle = stringResource(R.string.eight_d_audio)

@@ -206,6 +206,12 @@
     <string name="spatial_audio_subtitle">Widens stereo tracks for a more immersive feel</string>
     <string name="spatial_audio_atmos_subtitle">Paused for this track — Dolby Atmos is already spatial</string>
     <string name="eight_d_audio">8D audio</string>
+    <string name="playback_speed_label">Playback speed</string>
+    <string name="playback_speed_subtitle">Remembered for this song</string>
+    <string name="playback_speed_normal_label">Normal</string>
+    <string name="playback_speed_default">Default speed</string>
+    <string name="playback_speed_on_player">Speed on the player</string>
+    <string name="playback_speed_on_player_subtitle">Show the speed slider under the volume slider</string>
     <string name="eight_d_audio_subtitle">The mix orbits your head — delay, level and tone per ear, not just panning. Headphones only.</string>
     <string name="eight_d_auto_on">Auto · on</string>
     <string name="eight_d_auto_off">Auto · off</string>

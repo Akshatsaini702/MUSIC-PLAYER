@@ -143,6 +143,16 @@ interface PlayerSettingsSource {
     val fullBleedArtwork: StateFlow<Boolean>
     val hideSongStatus: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
+    /**
+     * The speed the player is running at now, 1.0 being the record's own.
+     *
+     * The live effective value, not a preference: a song with a speed of its
+     * own puts that here while it plays, and the next song overwrites it.
+     * [setSpeedForSong] is how it is changed.
+     */
+    val playbackSpeed: StateFlow<Float>
+    /** Whether the player shows the speed control under its volume slider. */
+    val showSpeedOnPlayer: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val legacyMeshGradient: StateFlow<Boolean>
     val lyricsBlur: StateFlow<Boolean>
@@ -168,11 +178,44 @@ interface PlayerSettingsSource {
 
     fun setLastPlayerScreen(value: LastPlayerScreen)
     fun setLyricsOffsetMs(value: Int)
+
+    /**
+     * Sets the speed for one song, which is remembered for it.
+     *
+     * Per song rather than globally because speed is a property of the
+     * recording you are listening to, not of the app: a podcast-length live
+     * set at 1.25x says nothing about how the next three-minute song should
+     * play. A value equal to the default clears the song's own setting rather
+     * than storing one, so the only songs carrying a speed are the ones that
+     * actually differ.
+     */
+    fun setSpeedForSong(songId: String, value: Float)
 }
 
 /** The player's name for the installed host's settings, read where AppSettings used to be. */
 internal val PlayerSettings: PlayerSettingsSource
     get() = PlayerPlatform.host.settings
+
+/**
+ * The speeds the control offers, slowest first.
+ *
+ * Seven, which is as many as a thumb can pick between on a phone-width track
+ * without overshooting, and spaced a quarter apart around 1.0 where the ear is
+ * fussiest. Defined here rather than in the phone's settings so the player, the
+ * song menu and the desktop window cannot drift apart on what the steps are.
+ */
+val PLAYBACK_SPEED_STEPS: List<Float> =
+    listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+
+/** The step nearest [speed], for placing a slider that only rests on steps. */
+fun nearestPlaybackSpeedIndex(speed: Float): Int =
+    PLAYBACK_SPEED_STEPS.indices.minByOrNull {
+        kotlin.math.abs(PLAYBACK_SPEED_STEPS[it] - speed)
+    } ?: PLAYBACK_SPEED_STEPS.indexOf(1f)
+
+/** "1x", "1.25x" — trailing zeros cost width and say nothing. */
+fun formatPlaybackSpeed(speed: Float): String =
+    if (speed % 1f == 0f) "${speed.toInt()}x" else "${speed}x"
 
 /** The lyric offset sheet's range, in milliseconds either way. */
 const val MIN_LYRICS_OFFSET_MS = -5_000

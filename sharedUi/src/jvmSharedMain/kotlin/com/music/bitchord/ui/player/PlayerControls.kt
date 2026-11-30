@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -530,6 +531,79 @@ internal fun VolumeRow(
             tint = ink.copy(alpha = 0.5f),
             modifier = Modifier
                 .size(20.dp),
+        )
+    }
+}
+
+/**
+ * Playback speed, as a slider that only rests on [PLAYBACK_SPEED_STEPS].
+ *
+ * A continuous speed control is the wrong instrument: 1.07x is not a thing
+ * anyone wants, and a free slider makes getting back to exactly 1.0 fiddly in
+ * a way that matters, because 1.0 is where most listening happens. So the
+ * track snaps to seven stops, and the label on the right is both the readout
+ * and the way home — tapping it returns to normal speed from anywhere.
+ *
+ * The speed belongs to [songId], not to the app; see
+ * [PlayerSettingsSource.setSpeedForSong].
+ */
+@Composable
+internal fun SpeedRow(songId: String) {
+    val ink = LocalPlayerInk.current
+    val speed by PlayerSettings.playbackSpeed.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    val index = nearestPlaybackSpeedIndex(speed)
+    val last = PLAYBACK_SPEED_STEPS.lastIndex
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // A word rather than a speedometer glyph: this row sits directly under
+        // the volume slider, which has an icon at each end, and a third icon
+        // in the same column reads as a fourth control rather than a label.
+        Text(
+            text = stringResource(Res.string.playback_speed),
+            style = MaterialTheme.typography.labelMedium,
+            color = ink.copy(alpha = 0.5f),
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(12.dp))
+        ThinSlider(
+            // The step's position, not the raw speed: the thumb sits on a stop
+            // rather than wherever a non-linear speed scale would put it.
+            value = index.toFloat() / last,
+            onValueChange = { fraction ->
+                val step = (fraction * last).roundToInt().coerceIn(0, last)
+                if (step != nearestPlaybackSpeedIndex(PlayerSettings.playbackSpeed.value)) {
+                    PlayerSettings.setSpeedForSong(songId, PLAYBACK_SPEED_STEPS[step])
+                }
+            },
+            onValueChangeFinished = {},
+            idleHeight = 6.dp,
+            activeHeight = 10.dp,
+            activeColor = ink.copy(alpha = 0.92f),
+            inactiveColor = ink.copy(alpha = 0.26f),
+            markerColor = ink.copy(alpha = 0.5f),
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = formatPlaybackSpeed(PLAYBACK_SPEED_STEPS[index]),
+            style = MaterialTheme.typography.labelMedium,
+            // Dimmed at normal speed, lit once the song is off it: at a glance
+            // the row says whether this song is being played as recorded.
+            color = if (speed == 1f) ink.copy(alpha = 0.5f) else ink,
+            maxLines = 1,
+            modifier = Modifier
+                .widthIn(min = 44.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(enabled = speed != 1f) {
+                    haptics.play(Haptic.Select)
+                    PlayerSettings.setSpeedForSong(songId, 1f)
+                }
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            textAlign = TextAlign.Center,
         )
     }
 }
