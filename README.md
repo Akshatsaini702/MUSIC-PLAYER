@@ -1,17 +1,28 @@
-# Auris Plus
+<div align="center">
 
-A personal fork of [Auris](https://github.com/OreoMuncher45/Auris) (itself a fork of BitChord), with:
+<img src="PRISM.png" alt="PRISM app icon" width="180" />
 
-- **Automatic language playlists** — everything you listen to sorts itself into Hindi, English, Punjabi, Haryanvi, Rap and "everything else", shown on Home. Long-press any song → *Sort … into* to correct an artist; every playlist updates at once.
-- **Auto-download what I play** — Settings → Downloads. Anything played past halfway is saved (Wi-Fi-only rule still applies).
-- **Exportable listening history** — Settings → Downloads → *Export listening history* (CSV, opens in Excel).
-- **Two new themes** — Midnight and Ivory, in Settings → Appearance.
-- **Simpler navigation** — three tabs: Home, Library, Search.
-- **More motion** — spring transitions between tabs and pages; Liquid Glass and high-refresh mode on by default.
+# PRISM
+
+### A music player for Android, built on [Auris](https://github.com/OreoMuncher45/Auris)
+
+</div>
+
+PRISM is my fork of [Auris](https://github.com/OreoMuncher45/Auris) by OreoMuncher45, which is itself a fork of [BitChord](https://github.com/kushagrasinghx/BitChord) by kushagra. The player, streaming and Liquid Glass interface come from those projects; the features below are what PRISM adds.
+
+- **8D audio** — the music orbits your head, with per-ear timing, level and tone, not just left-right panning. Pin it on or off per song.
+- **Playback speed** — seven steps from 0.5x to 2x on the player, remembered per song, with pitch kept natural.
+- **Haptics everywhere** — toggles, swipes, skips, the seek bar and the volume bar, with an adjustable strength.
+- **Automatic language playlists** — Hindi, English, Punjabi, Haryanvi, Rap and "everything else", on Home and in Library. Long-press a song → *Sort … into* to move an artist.
+- **Auto-download what I play** — anything played past halfway is saved, waiting for Wi-Fi.
+- **Exportable listening history** — a CSV that opens in Excel, from Settings → Downloads.
+- **Five extra themes** — Midnight, Ivory, Gamma, Scarlet and Nocturne.
+- **Search at the bottom** — one search bar, always at the bottom, opening like cloth unfurling from the button.
+- **Simpler navigation and more motion** — three tabs, spring transitions, glass toggles in Settings.
 
 ## Install on your phone
 
-Open **https://github.com/Akshatsaini702/MUSIC-PLAYER/releases/latest** on the phone and download `AurisPlus-arm64-v8a.apk`. Allow installing from your browser when Android asks. New builds appear there automatically on every push, and the app offers them itself.
+Open **https://github.com/Akshatsaini702/MUSIC-PLAYER/releases/latest** on the phone and download `PRISM-arm64-v8a.apk`. Allow installing from your browser when Android asks. New builds appear there automatically on every push, and the app offers them itself.
 
 Licensed GPL-3.0, like the projects it comes from. Original README follows.
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PRISM launcher icon. Generated from prism2.svg; 108x108 adaptive-icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M43.00,68.00 L77.00,68.00 L60.00,33.00 Z" android:strokeColor="#59FFFFFF" android:strokeWidth="0.9"
+        android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M32.00,76.00 L43.00,68.00 M66.00,76.00 L77.00,68.00 M49.00,41.00 L60.00,33.00" android:strokeColor="#59FFFFFF" android:strokeWidth="0.9"
+        android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M49.00,41.00 L66.00,76.00 L77.00,68.00 L60.00,33.00 Z" android:fillColor="#8CFFFFFF" />
+    <path android:pathData="M32.00,76.00 L66.00,76.00 L49.00,41.00 Z" android:fillColor="#FFFFFFFF" />
+</vector>

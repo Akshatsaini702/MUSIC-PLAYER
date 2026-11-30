@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PRISM launcher icon. Generated from prism2.svg; 108x108 adaptive-icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M43.00,68.00 L77.00,68.00 L60.00,33.00 Z" android:strokeColor="#38FFFFFF" android:strokeWidth="0.7"
+        android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M32.00,76.00 L43.00,68.00 M66.00,76.00 L77.00,68.00 M49.00,41.00 L60.00,33.00" android:strokeColor="#38FFFFFF" android:strokeWidth="0.7"
+        android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M49.00,41.00 L66.00,76.00 L77.00,68.00 L60.00,33.00 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="49.0" android:startY="41.0" android:endX="77.0" android:endY="68.0">
+                <item android:offset="0" android:color="#F2E9FBFF" />
+                <item android:offset="0.5" android:color="#BF7FE6FF" />
+                <item android:offset="1" android:color="#D9FFB547" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M32.00,76.00 L66.00,76.00 L49.00,41.00 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="49.0" android:startY="41.0" android:endX="32.0" android:endY="80.0">
+                <item android:offset="0" android:color="#F29D7BFF" />
+                <item android:offset="0.55" android:color="#CCC04BFF" />
+                <item android:offset="1" android:color="#D9FF4FA6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M32.00,76.00 L66.00,76.00 L49.00,41.00 Z" android:strokeColor="#B2FFFFFF" android:strokeWidth="1.1"
+        android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M49.00,41.00 L66.00,76.00 L77.00,68.00 L60.00,33.00 Z" android:strokeColor="#8CFFFFFF" android:strokeWidth="0.9"
+        android:strokeLineJoin="round" android:strokeLineCap="round" />
+</vector>
